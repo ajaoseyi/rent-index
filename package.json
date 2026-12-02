@@ -1,0 +1,38 @@
+{
+  "name": "rentdex",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "scripts": {
+    "dev": "vite build --mode development && tsx watch --env-file-if-exists=.env src/server/index.ts",
+    "dev:client": "vite build --mode development --watch",
+    "build": "vite build && esbuild src/server/index.ts src/cli.ts --bundle --platform=node --format=esm --packages=external --outdir=dist/server --jsx=automatic --jsx-import-source=preact --loader:.geojson=json",
+    "start": "node --env-file-if-exists=.env dist/server/server/index.js",
+    "demo": "tsx src/cli.ts seed-demo && tsx src/server/index.ts --demo",
+    "cli": "tsx --env-file-if-exists=.env src/cli.ts",
+    "data": "node scripts/build-geo.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test \"test/*.test.ts\"",
+    "budget": "node scripts/check-budget.mjs"
+  },
+  "dependencies": {
+    "@hono/node-server": "^2.1.11",
+    "@resvg/resvg-js": "^2.6.2",
+    "h3-js": "^4.5.0",
+    "hono": "^4.13.23",
+    "preact": "^11.2.0",
+    "preact-render-to-string": "^6.8.3",
+    "qrcode-generator": "^2.0.4"
+  },
+  "devDependencies": {
+    "@fontsource-variable/plus-jakarta-sans": "^5.3.0",
+    "@types/node": "^26.6.11",
+    "esbuild": "^0.28.2",
+    "tsx": "^4.23.15",
+    "typescript": "^7.0.2",
+    "vite": "^8.4.1"
+  }
+}

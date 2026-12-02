@@ -1,0 +1,193 @@
+import assert from 'node:assert/strict'
+import { randomUUID } from 'node:crypto'
+import { beforeEach, test } from 'node:test'
+import type { ResultPayload } from '../src/shared/submission.ts'
+import { sample } from './sample.ts'
+
+process.env.DB_FILE = ':memory:'
+process.env.APP_SECRET = 'test-secret-test-secret-test-secret!'
+process.env.IP_HOURLY_LIMIT = '100000'
+const { app } = await import('../src/server/app.tsx')
+const { all, db, get, purge, run } = await import('../src/server/db.ts')
+const { hashPassword, newTotpSecret, totp } = await import('../src/server/security.ts')
+const { cell, invalidate, quantile } = await import('../src/server/stats.ts')
+const { areaBySlug } = await import('../src/shared/areas.ts')
+
+const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
+  app.request(path, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) })
+const form = (path: string, body: Record<string, string>, headers: Record<string, string> = {}) =>
+  app.request(`http://localhost${path}`, { method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded', origin: 'http://localhost', ...headers }, body: new URLSearchParams(body) })
+const send = async (p: Parameters<typeof sample>[0] = {}) => {
+  const r = await post('/api/submissions', sample(p))
+  assert.equal(r.status, 200, await r.clone().text())
+  return ((await r.json()) as { result: ResultPayload }).result
+}
+const status = (id: string) => get<{ status: string; flags: string }>('SELECT status, flags FROM submissions WHERE id = ?', id)!
+/** Distinct plausible rents, spread over time so they don't look like a burst. */
+const fill = async (n: number, p: Parameters<typeof sample>[0] = {}) => {
+  for (let i = 0; i < n; i++) {
+    await send({ amount: 1_500_000 + i * 50_000, ...p })
+    run('UPDATE submissions SET created_at = created_at - 3600000')
+  }
+}
+const yaba = { kind: 'area' as const, area: areaBySlug('yaba')! }
+
+beforeEach(() => { db.exec('DELETE FROM submissions; DELETE FROM releases; DELETE FROM sessions; DELETE FROM users; DELETE FROM asking;'); invalidate() })
+
+test('quantiles', () => {
+  const v = (a: number[]): [number, number][] => a.map((x) => [x, 1])
+  assert.equal(quantile(v([1, 2, 3]), 0.5), 2)
+  assert.equal(quantile(v([1, 2, 3, 4]), 0.5), 2.5)
+  assert.equal(quantile([[10, 1], [20, 3]], 0.5) > 15, true)
+})
+
+test('result: first, thin, then comparison at 10', async () => {
+  let r = await send({ amount: 1_000_000 })
+  assert.deepEqual([r.n, r.comparison], [1, null])
+  await fill(8)
+  r = await send({ amount: 2_000_000, startMonth: 1, micro: 'Yaba', type: 'self-contain' })
+  assert.equal(r.n, 1) // another type starts its own count
+  r = await send({ amount: 1_200_000 })
+  assert.equal(r.n, 10)
+  assert.ok(r.comparison)
+  assert.equal(r.comparison.bins.reduce((a, b) => a + b), 10)
+  assert.ok(r.comparison.payLessThan > r.comparison.payMoreThan)
+})
+
+test('an answer waiting for review cannot unlock the comparison', async () => {
+  await fill(9)
+  const r = await send({ amount: 25_000_000 })
+  assert.deepEqual([r.n, r.comparison], [9, null])
+})
+
+test('public page shows nothing below 10, and nothing before a release', async () => {
+  await fill(9)
+  run(`INSERT INTO releases (at, next_date, by) VALUES (?, '2030-01-01', 't')`, Date.now())
+  assert.deepEqual([cell(yaba, 'mini-flat').figure, cell(yaba, 'mini-flat').live], [null, 9])
+  let page = await (await app.request('/lagos/yaba/mini-flat')).text()
+  assert.match(page, /Not enough answers yet/)
+  assert.doesNotMatch(page, /₦1,[5-9]/)
+  await send({ amount: 1_950_000 })
+  assert.equal(cell(yaba, 'mini-flat').figure, null) // arrived after the release
+  run(`INSERT INTO releases (at, next_date, by) VALUES (?, '2030-01-01', 't')`, Date.now() + 1)
+  assert.equal(cell(yaba, 'mini-flat').figure?.n, 10)
+  page = await (await app.request('/lagos/yaba/mini-flat')).text()
+  assert.match(page, /10 answers · /)
+  assert.match(page, /Early figure/)
+})
+
+test('rent more than 24 months old does not count in the headline', async () => {
+  await fill(12, { startYear: new Date().getFullYear() - 4 })
+  assert.equal(cell(yaba, 'mini-flat').live, 0)
+})
+
+test('retries are idempotent; a taken receipt is refused', async () => {
+  const s = sample()
+  assert.equal((await post('/api/submissions', s)).status, 200)
+  assert.equal((await post('/api/submissions', s)).status, 200)
+  assert.equal(all('SELECT * FROM submissions').length, 1)
+  assert.equal((await post('/api/submissions', { ...sample(), receipt: s.receipt })).status, 409)
+})
+
+test('flags: fast alone counts, device repeat, identical and unusual go to review', async () => {
+  const device = randomUUID(), ids = Array.from({ length: 4 }, () => randomUUID())
+  await send({ id: ids[0], device, duration: 12 })
+  await send({ id: ids[1], device, amount: 2_100_000 })
+  await send({ id: ids[2] })
+  await send({ id: ids[3], amount: 24_000_000 })
+  assert.deepEqual(ids.map(status).map((s) => [s.status, s.flags]), [['valid', 'fast'], ['review', 'device'], ['review', 'identical'], ['review', 'unusual']])
+})
+
+test('outlier against the area median', async () => {
+  await fill(10, { })
+  const id = randomUUID()
+  await send({ id, amount: 560_000 })
+  assert.deepEqual({ ...status(id) }, { status: 'review', flags: 'outlier' })
+})
+
+test('a burst holds the whole batch', async () => {
+  for (let i = 0; i < 21; i++) await send({ amount: 1_500_000 + i * 10_000 })
+  assert.deepEqual(all<{ status: string; n: number }>('SELECT status, count(*) n FROM submissions GROUP BY status').map((r) => ({ ...r })), [{ status: 'held', n: 21 }])
+})
+
+test('nothing identifying is stored', async () => {
+  const s = sample()
+  await post('/api/submissions', s)
+  const row = JSON.stringify(get('SELECT * FROM submissions'))
+  assert.ok(!row.includes(s.receipt) && !row.includes(s.device!))
+  const cols = all<{ name: string }>('PRAGMA table_info(submissions)').map((c) => c.name)
+  assert.ok(!cols.some((c) => /lat|lng|lon|ip$|addr|phone|email|name/.test(c)), cols.join())
+  run('UPDATE submissions SET created_at = created_at - ?', 31 * 864e5)
+  purge()
+  assert.equal(get<{ device_hash: null }>('SELECT device_hash FROM submissions')!.device_hash, null)
+})
+
+test('refusals: honeypot, extra fields, bad cell', async () => {
+  assert.equal((await post('/api/submissions', { ...sample(), website: 'x' })).status, 400)
+  assert.equal((await post('/api/submissions', { ...sample(), lat: 6.5 })).status, 400)
+  assert.equal((await post('/api/submissions', sample({ locationMethod: 'gps', cell: '882a100d25fffff' }))).status, 400) // New York
+  assert.equal(all('SELECT * FROM submissions').length, 0)
+})
+
+test('delete by receipt code', async () => {
+  const s = sample()
+  await post('/api/submissions', s)
+  assert.equal((await form('/data-requests', { receipt: '2222-2222' })).status, 404)
+  assert.equal((await form('/data-requests', { receipt: s.receipt.toLowerCase() })).status, 200)
+  assert.equal(all('SELECT * FROM submissions').length, 0)
+})
+
+test('no-JavaScript form', async () => {
+  const opera = await app.request('/share?c=wa', { headers: { 'user-agent': 'Opera/9.80 (Android; Opera Mini/36)' } })
+  assert.equal(opera.headers.get('location'), '/share/basic?c=wa')
+  const v = { use: 'home', areaId: '20', type: 'mini-flat', amount: '₦1,800,000', per: 'year', startMonth: '1', startYear: String(new Date().getFullYear()), consent: '1', t0: String(Date.now() - 9e4), c: '' }
+  const ok = await form('/share/basic', v)
+  assert.equal(ok.status, 200)
+  assert.match(await ok.text(), /Receipt code/)
+  assert.equal(get<{ source: string }>('SELECT source FROM submissions')!.source, 'basic')
+  assert.match(await (await form('/share/basic', { ...v, type: 'shop' })).text(), /Pick a home type/)
+})
+
+const cookie = (r: Response) => r.headers.get('set-cookie')!.split(';')[0]
+test('agents: sign in, submit, quota', async () => {
+  run(`INSERT INTO users (code, name, role, password_hash) VALUES ('RDX-1', 'Tunde A.', 'agent', ?)`, hashPassword('pw'))
+  assert.equal((await post('/api/agent/submissions', sample())).status, 401)
+  assert.equal((await post('/api/agent/login', { code: 'rdx-1', password: 'no' })).status, 401)
+  const h = { cookie: cookie(await post('/api/agent/login', { code: 'rdx-1', password: 'pw' })) }
+  assert.equal((await post('/api/agent/submissions', sample({ device: undefined }), h)).status, 200)
+  assert.equal(((await (await app.request('/api/agent/me', { headers: h })).json()) as { today: number }).today, 1)
+  assert.equal((await app.request('/admin', { headers: h })).headers.get('location'), '/admin/login') // agents are not staff
+})
+
+test('admin: two-factor, roles, review, export, cross-site posts', async () => {
+  const secret = newTotpSecret()
+  for (const role of ['admin', 'analyst']) run('INSERT INTO users (code, name, role, password_hash, totp_secret) VALUES (?, ?, ?, ?, ?)', role, role, role, hashPassword('pw'), secret)
+  const otp = totp(secret, Math.floor(Date.now() / 30_000))
+  assert.equal((await form('/admin/login', { code: 'admin', password: 'pw', otp: '000000' })).status, 401)
+  const a = { cookie: cookie(await form('/admin/login', { code: 'admin', password: 'pw', otp })) }
+  assert.equal((await form('/admin/login', { code: 'admin', password: 'pw', otp })).status, 401) // a code works once
+  const b = { cookie: cookie(await form('/admin/login', { code: 'analyst', password: 'pw', otp })) }
+
+  const id = randomUUID()
+  await send({ id, amount: 24_000_000 })
+  assert.match(await (await app.request('/admin/review', { headers: a })).text(), /24,000,000/)
+  assert.equal((await form('/admin/review', { id, to: 'valid' }, { ...a, origin: 'https://evil.example' })).status, 403)
+  await form('/admin/review', { id, to: 'valid' }, b)
+  assert.equal(status(id).status, 'valid')
+  assert.equal((await form('/admin/release', { next: '2030-01-01' }, b)).status, 403)
+  assert.equal((await form('/admin/release', { next: '2030-01-01' }, a)).status, 200)
+  await form('/admin/asking', { csv: 'yaba, mini-flat, 2200000, , , NPC, Nov 2026\nnope, x' }, a)
+  assert.equal(get<{ median: number }>('SELECT median FROM asking')!.median, 2_200_000)
+
+  const csv = await (await app.request('/admin/export.csv', { headers: b })).text()
+  assert.match(csv, /Yaba/)
+  assert.doesNotMatch(csv, /receipt|device|agent/)
+  for (const p of ['', '/coverage', '/agents', '/data', '/audit', '/leaflet']) assert.equal((await app.request(`/admin${p}`, { headers: a })).status, 200, p)
+})
+
+test('public routes', async () => {
+  for (const [p, s] of [['/', 200], ['/lagos/mini-flat', 200], ['/lagos/zone/ikeja-north/shop', 200], ['/lagos/yaba', 302], ['/lagos/computer-village/mini-flat', 302], ['/lagos/nowhere', 404],
+    ['/lagos/yaba/castle', 404], ['/card/lagos/yaba/mini-flat.png', 200], ['/map', 200], ['/privacy', 200], ['/method', 200], ['/share', 200], ['/agent', 200], ['/healthz', 200]] as const) {
+    assert.equal((await app.request(p)).status, s, p)
+  }
+})

@@ -1,0 +1,38 @@
+:root {
+  /* Rentdex design tokens — generated from the brand canvas */
+  --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+  --color-ink: #141310;
+  --color-paper: #F4F0E8;
+  --color-white: #FFFFFF;
+  --color-danfo: #FFC21A;
+  --color-lagoon-deep: #2448D8;
+  --color-stone: #D6CEC0;
+  --color-stone-dark: #9C9384;
+  --color-text-muted: #5E574C;
+  --color-text-body: #3B372F;
+  --color-line: #D6CEC0;
+  --color-error: #B3261E;
+  --color-warn-bg: #FFF1C7;
+  --color-calm-bg: #E7F0FB;
+  --zone-lagoon: #2E5BFF; /* Island prime; text on it: #F4F0E8 */
+  --zone-hibiscus: #FF5FA2; /* Lagos Island core; text on it: #141310 */
+  --zone-sky: #6EC6F0; /* Lekki inner; text on it: #141310 */
+  --zone-palm: #18A058; /* Lekki outer & Ibeju-Epe; text on it: #141310 */
+  --zone-danfo: #FFC21A; /* Mainland central; text on it: #141310 */
+  --zone-laterite: #F0643A; /* Ikeja & north; text on it: #141310 */
+  --zone-lilac: #A98BFF; /* Oshodi-Isolo & Alimosho; text on it: #141310 */
+  --zone-okra: #B5D93B; /* Western corridor; text on it: #141310 */
+  --zone-adire: #2A2785; /* Ikorodu; text on it: #F4F0E8 */
+  --tier-affordable: #F3E7C4; /* under ₦900k */
+  --tier-lowermid: #F7D272; /* ₦900k–1.5m */
+  --tier-middle: #FFC21A; /* ₦1.5m–2.5m */
+  --tier-uppermid: #D98C0A; /* ₦2.5m–5m */
+  --tier-upper: #8A5410; /* ₦5m–10m */
+  --tier-prime: #2E1F0C; /* above ₦10m */
+  --radius-chip: 999px;
+  --radius-button: 14px;
+  --radius-card: 16px;
+  --radius-tile: 4px;
+  --radius-input: 14px;
+  --touch-min: 44px;
+}

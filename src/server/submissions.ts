@@ -1,0 +1,105 @@
+import { cellToLatLng, isValidCell } from 'h3-js'
+import { areaById } from '../shared/areas.ts'
+import { annualRent, checkRent } from '../shared/money.ts'
+import { MIN_ANSWERS, typeById } from '../shared/options.ts'
+import { normaliseReceipt } from '../shared/receipt.ts'
+import type { ResultPayload, Submission } from '../shared/submission.ts'
+import { config } from './config.ts'
+import { all, audit, get, run, tx } from './db.ts'
+import { hmac, type User } from './security.ts'
+import { invalidate, quantile, resultFor } from './stats.ts'
+
+export const FLAGS: Record<string, string> = {
+  fast: 'Finished in under 30 seconds',
+  basic: 'Came through the no-JavaScript form',
+  unusual: 'Rent outside the usual range for this type and area',
+  device: 'Same device answered in the last 30 days',
+  identical: 'Same answers from the same place in the last 24 hours',
+  outlier: 'More than 3× or under ⅓ of the area median for this type',
+  burst: 'Part of a sudden burst from one area or link',
+}
+/** Points off the quality score. Any flag except these two also sends the answer to review. */
+const PENALTY: Record<string, number> = { fast: 40, basic: 20, unusual: 20, device: 40, identical: 40, outlier: 30, burst: 30 }
+const SCORE_ONLY = new Set(['fast', 'basic'])
+
+const inLagos = (cell: string) => {
+  if (!isValidCell(cell)) return false
+  const [lat, lng] = cellToLatLng(cell)
+  return lat > 6.3 && lat < 6.75 && lng > 2.65 && lng < 4.4
+}
+
+export type SaveResult = { ok: true; result: ResultPayload } | { ok: false; error: 'receipt-taken' | 'cell' }
+
+export function saveSubmission(s: Submission, source: 'online' | 'agent' | 'basic', agent?: User, now = Date.now()): SaveResult {
+  const area = areaById(s.areaId)!
+  const type = typeById(s.type)!
+  const annual = annualRent(s)
+  const receipt = hmac('receipt', s.receipt)
+  const row = { id: s.id, area, type: s.type, annual }
+
+  // Phones retry, so the same answer can arrive twice. Same id and same receipt: just answer again.
+  const seen = get<{ receipt_hash: string }>('SELECT receipt_hash FROM submissions WHERE id = ?', s.id)
+  if (seen) return seen.receipt_hash === receipt ? { ok: true, result: resultFor(row) } : { ok: false, error: 'receipt-taken' }
+  if (get('SELECT 1 FROM submissions WHERE receipt_hash = ?', receipt)) return { ok: false, error: 'receipt-taken' }
+  if (s.cell && !inLagos(s.cell)) return { ok: false, error: 'cell' }
+
+  const flags: string[] = []
+  const since = now - config.burstMinutes * 6e4
+  const device = s.device && source === 'online' ? hmac('device', s.device) : null
+  if (s.duration < 30) flags.push('fast')
+  if (source === 'basic') flags.push('basic')
+  if (checkRent(s, s.type, area) !== 'ok') flags.push('unusual')
+  if (device && get('SELECT 1 FROM submissions WHERE device_hash = ? AND created_at > ?', device, now - 30 * 864e5)) flags.push('device')
+  if (get(
+    `SELECT 1 FROM submissions WHERE area_id = ? AND type = ? AND use = ? AND amount = ? AND period = ? AND years = ? AND start_year = ?
+     AND start_month = ? AND ifnull(cell,'') = ? AND created_at > ?`,
+    area.id, s.type, s.use, s.amount, s.period, s.years, s.startYear, s.startMonth, s.cell ?? '', now - 864e5,
+  )) flags.push('identical')
+  const peers = all<{ annual: number }>(`SELECT annual FROM submissions WHERE area_id = ? AND type = ? AND status = 'valid'`, area.id, s.type)
+  if (peers.length >= MIN_ANSWERS) {
+    const m = quantile(peers.map((p) => [p.annual, 1]), 0.5)
+    if (annual > m * 3 || annual < m / 3) flags.push('outlier')
+  }
+  const recentCount = (col: 'area_id' | 'campaign', v: string | number) =>
+    get<{ n: number }>(`SELECT count(*) n FROM submissions WHERE ${col} = ? AND source != 'agent' AND created_at > ?`, v, since)!.n
+  const areaBurst = source !== 'agent' && recentCount('area_id', area.id) >= config.burstArea
+  const linkBurst = source !== 'agent' && !!s.campaign && recentCount('campaign', s.campaign) >= config.burstCampaign
+  if (areaBurst || linkBurst) flags.push('burst')
+
+  const quality = Math.max(0, 100 - flags.reduce((t, f) => t + PENALTY[f], 0))
+  const status = flags.includes('burst') ? 'held'
+    : quality < config.qualityThreshold || flags.some((f) => !SCORE_ONLY.has(f)) ? 'review' : 'valid'
+
+  tx(() => {
+    const cols = {
+      id: s.id, receipt_hash: receipt, created_at: now, source, agent_id: agent?.id ?? null, campaign: s.campaign ?? null, device_hash: device,
+      use: s.use, kind: type.kind, type: s.type, area_id: area.id, micro_area: s.micro, lga: area.lga, cell: s.cell,
+      location_method: s.locationMethod, area_version: s.areaVersion, amount: s.amount, period: s.period, years: s.years, annual,
+      start_year: s.startYear, start_month: s.startMonth, tenancy: s.tenancy ?? null, previous_annual: s.previousAnnual ?? null,
+      band: s.band ?? null, hours: s.hours ?? null, meter: s.meter ?? null, road: s.road ?? null, flooding: s.flooding ?? null,
+      water: s.water ?? null, units: s.units ?? null, age: s.age ?? null, gated: s.gated ?? null, size: s.size ?? null, floor: s.floor ?? null,
+      main_road: s.mainRoad ?? null, floor_area: s.floorArea ?? null, duration: s.duration, quality, flags: flags.join(','), status,
+    }
+    const keys = Object.keys(cols)
+    run(`INSERT INTO submissions (${keys.join(',')}) VALUES (${keys.map(() => '?').join(',')})`, ...Object.values(cols))
+    // "Hold the batch": earlier answers in the same burst wait for review too.
+    for (const [on, col, v] of [[areaBurst, 'area_id', area.id], [linkBurst, 'campaign', s.campaign]] as const) {
+      if (on) run(
+        `UPDATE submissions SET status = 'held', flags = trim(flags || ',burst', ',')
+         WHERE ${col} = ? AND status = 'valid' AND reviewed_at IS NULL AND source != 'agent' AND created_at > ?`, v!, since)
+    }
+  })
+  invalidate()
+  return { ok: true, result: resultFor(row) }
+}
+
+/** Hard delete. The audit entry records that it happened, not what was in it. */
+export function deleteByReceipt(input: string, actor: string): boolean {
+  const code = normaliseReceipt(input)
+  if (!code) return false
+  const { changes } = run('DELETE FROM submissions WHERE receipt_hash = ?', hmac('receipt', code))
+  if (!changes) return false
+  audit(actor, 'submission.delete', 'by receipt code')
+  invalidate()
+  return true
+}

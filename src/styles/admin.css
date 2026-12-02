@@ -1,0 +1,75 @@
+@import './base.css';
+
+.adm { max-width: 1280px; margin: 0 auto; padding: 20px 16px 64px; display: flex; flex-direction: column; gap: 28px; }
+.adm-head { background: var(--color-ink); color: var(--color-paper); }
+.adm-head > div { max-width: 1280px; margin: 0 auto; padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 8px 20px; align-items: center; }
+.adm-head nav { display: flex; flex-wrap: wrap; gap: 0 16px; flex: 1 1 auto; }
+.adm-head nav a { color: inherit; text-decoration: none; min-height: 44px; display: flex; align-items: center; border-bottom: 3px solid transparent; font-size: 15px; }
+.adm-head nav a[aria-current] { border-color: var(--color-danfo); font-weight: 600; }
+.adm h1 { font-size: 30px; }
+.adm h2 { font-size: 20px; margin-bottom: 10px; letter-spacing: -0.01em; }
+.tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; }
+.tile { background: var(--color-white); border-radius: 14px; padding: 16px; font-size: 14px; color: var(--color-text-muted); }
+.tile b { display: block; font-size: 30px; letter-spacing: -0.03em; color: var(--color-ink); line-height: 1.2; font-variant-numeric: tabular-nums; }
+.cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); gap: 20px; align-items: start; }
+.box { background: var(--color-white); border-radius: 16px; padding: 18px; min-width: 0; }
+.scroll { overflow-x: auto; }
+table { border-collapse: collapse; width: 100%; font-size: 14px; font-variant-numeric: tabular-nums; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--color-line); vertical-align: top; }
+th { font-size: 12px; color: var(--color-text-muted); font-weight: 600; white-space: nowrap; }
+.r { text-align: right; }
+.days { width: 100%; height: auto; display: block; }
+.days text { font-size: 11px; fill: var(--color-text-muted); }
+.sub { display: flex; flex-wrap: wrap; gap: 14px; justify-content: space-between; border-top: 1px solid var(--color-line); padding: 16px 0; }
+.sub:first-of-type { border-top: 0; }
+.sub h3 { font-size: 18px; letter-spacing: -0.01em; }
+.sub ul { margin: 8px 0 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
+.flag { background: var(--color-warn-bg); border-radius: 8px; padding: 4px 10px; font-size: 13px; }
+.acts { display: flex; gap: 8px; align-items: flex-start; flex-wrap: wrap; }
+.b { min-height: 44px; padding: 0 16px; border-radius: 10px; border: 2px solid var(--color-ink); background: var(--color-ink); color: var(--color-paper); font-size: 15px; font-weight: 600; display: inline-flex; align-items: center; text-decoration: none; }
+.b.line { background: transparent; color: var(--color-ink); }
+.f { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
+.f label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; }
+.f input, .f select, .f textarea { min-height: 44px; border: 2px solid var(--color-stone-dark); border-radius: 10px; padding: 0 10px; background: var(--color-white); font-size: 16px; }
+.f textarea { width: min(640px, 80vw); min-height: 120px; padding: 10px; font-family: ui-monospace, monospace; font-size: 13px; }
+.msg { background: var(--color-calm-bg); border-radius: 12px; padding: 14px 16px; }
+.msg code { font-size: 15px; overflow-wrap: anywhere; }
+.signin { max-width: 380px; margin: 8vh auto; padding: 0 20px; display: flex; flex-direction: column; gap: 20px; }
+.signin .f { flex-direction: column; align-items: stretch; }
+.map { width: 100%; height: auto; }
+.map text { font-size: 10px; font-weight: 700; }
+
+.leaflets { display: flex; flex-wrap: wrap; gap: 24px; padding: 24px; justify-content: center; }
+.leaflets .no-print { flex: 1 0 100%; text-align: center; }
+.leaflet { width: 148mm; height: 210mm; background: var(--color-paper); display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 4px 24px rgb(20 19 16 / 0.2); print-color-adjust: exact; -webkit-print-color-adjust: exact; }
+.leaflet > svg { flex: none; }
+.leaflet-body { padding: 2mm 11.5mm 11.5mm; display: flex; flex-direction: column; gap: 22px; flex: 1 1 0; }
+.leaflet h1 { font-size: 64px; line-height: 0.98; letter-spacing: -0.045em; }
+.leaflet p { font-size: 18px; line-height: 1.45; color: var(--color-text-body); }
+.leaflet-qr { display: flex; gap: 22px; align-items: center; margin-top: auto; }
+.leaflet-qr > div:first-child { width: 200px; flex: none; padding: 12px; background: var(--color-white); border: 2px solid var(--color-ink); border-radius: 12px; }
+.leaflet-qr svg { display: block; }
+.leaflet-qr > div:last-child { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.leaflet-qr strong { font-size: 20px; line-height: 1.2; }
+.leaflet .tick { display: flex; gap: 8px; align-items: center; }
+.leaflet footer { display: flex; justify-content: space-between; align-items: center; gap: 16px; border-top: 2px solid var(--color-ink); padding-top: 14px; font-size: 13px; color: var(--color-text-muted); }
+.leaflet footer .logo { color: var(--color-ink); }
+.leaflet.back { background: var(--color-ink); color: var(--color-paper); padding: 12.5mm 11.5mm; gap: 26px; }
+.leaflet.back h2 { font-size: 40px; letter-spacing: -0.035em; }
+.leaflet.back p { font-size: 17px; color: var(--color-on-ink); }
+.asks { display: flex; flex-direction: column; gap: 10px; }
+.asks b { color: var(--color-danfo); font-size: 15px; }
+.asks span { display: flex; gap: 12px; align-items: center; }
+.asks i { width: 24px; height: 24px; border-radius: 6px; font: 700 13px/24px var(--font-sans); text-align: center; }
+.id-card { background: var(--color-paper); color: var(--color-ink); border-radius: 14px; padding: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 15px; line-height: 1.45; }
+.id-card strong { font-size: 17px; }
+.leaflet.back footer { margin-top: auto; border: 0; align-items: flex-end; color: var(--color-on-ink-muted); }
+.leaflet.back footer .logo { color: var(--color-paper); flex: none; }
+
+@page { margin: 0; }
+@media print {
+  .no-print { display: none; }
+  .leaflets { display: block; padding: 0; }
+  .leaflet { box-shadow: none; break-after: page; }
+  .leaflet:last-child { break-after: auto; }
+}

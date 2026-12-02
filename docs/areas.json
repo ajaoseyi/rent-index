@@ -1,0 +1,780 @@
+{
+  "source": "PRD appendix 'Lagos areas' (Dec 2026). Micro-areas, LGAs and aliases are in docs/lagos-areas.md.",
+  "zones": [
+    {
+      "name": "Island prime",
+      "colour_name": "Lagoon",
+      "hex": "#2E5BFF"
+    },
+    {
+      "name": "Lagos Island core",
+      "colour_name": "Hibiscus",
+      "hex": "#FF5FA2"
+    },
+    {
+      "name": "Lekki inner",
+      "colour_name": "Sky",
+      "hex": "#6EC6F0"
+    },
+    {
+      "name": "Lekki outer & Ibeju-Epe",
+      "colour_name": "Palm",
+      "hex": "#18A058"
+    },
+    {
+      "name": "Mainland central",
+      "colour_name": "Danfo",
+      "hex": "#FFC21A"
+    },
+    {
+      "name": "Ikeja & north",
+      "colour_name": "Laterite",
+      "hex": "#F0643A"
+    },
+    {
+      "name": "Oshodi-Isolo & Alimosho",
+      "colour_name": "Lilac",
+      "hex": "#A98BFF"
+    },
+    {
+      "name": "Western corridor",
+      "colour_name": "Okra",
+      "hex": "#B5D93B"
+    },
+    {
+      "name": "Ikorodu",
+      "colour_name": "Adire",
+      "hex": "#2A2785"
+    }
+  ],
+  "areas": [
+    {
+      "id": 1,
+      "name": "Ikoyi",
+      "zone": "Island prime",
+      "zone_colour": "Lagoon",
+      "use": "Home",
+      "starting_tier": "Prime",
+      "approx_centre": {
+        "lat": 6.452,
+        "lon": 3.435,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 2,
+      "name": "Banana Island",
+      "zone": "Island prime",
+      "zone_colour": "Lagoon",
+      "use": "Home",
+      "starting_tier": "Prime",
+      "approx_centre": {
+        "lat": 6.462,
+        "lon": 3.45,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 3,
+      "name": "Victoria Island & Oniru",
+      "zone": "Island prime",
+      "zone_colour": "Lagoon",
+      "use": "Mixed",
+      "starting_tier": "Prime",
+      "approx_centre": {
+        "lat": 6.428,
+        "lon": 3.42,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 4,
+      "name": "Eko Atlantic",
+      "zone": "Island prime",
+      "zone_colour": "Lagoon",
+      "use": "Mixed",
+      "starting_tier": "Prime",
+      "approx_centre": {
+        "lat": 6.41,
+        "lon": 3.405,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 5,
+      "name": "Lagos Island",
+      "zone": "Lagos Island core",
+      "zone_colour": "Hibiscus",
+      "use": "Home",
+      "starting_tier": "Lower-mid",
+      "approx_centre": {
+        "lat": 6.455,
+        "lon": 3.392,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 6,
+      "name": "Obalende & Dolphin Estate",
+      "zone": "Lagos Island core",
+      "zone_colour": "Hibiscus",
+      "use": "Home",
+      "starting_tier": "Middle",
+      "approx_centre": {
+        "lat": 6.447,
+        "lon": 3.407,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 7,
+      "name": "Balogun & Idumota markets",
+      "zone": "Lagos Island core",
+      "zone_colour": "Hibiscus",
+      "use": "Business",
+      "starting_tier": null,
+      "approx_centre": {
+        "lat": 6.458,
+        "lon": 3.383,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 8,
+      "name": "Lekki Phase 1",
+      "zone": "Lekki inner",
+      "zone_colour": "Sky",
+      "use": "Mixed",
+      "starting_tier": "Upper",
+      "approx_centre": {
+        "lat": 6.447,
+        "lon": 3.474,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 9,
+      "name": "Ikate & Elegushi",
+      "zone": "Lekki inner",
+      "zone_colour": "Sky",
+      "use": "Home",
+      "starting_tier": "Upper",
+      "approx_centre": {
+        "lat": 6.434,
+        "lon": 3.49,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 10,
+      "name": "Agungi & Osapa London",
+      "zone": "Lekki inner",
+      "zone_colour": "Sky",
+      "use": "Home",
+      "starting_tier": "Upper",
+      "approx_centre": {
+        "lat": 6.443,
+        "lon": 3.512,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 11,
+      "name": "Jakande & Ilasan",
+      "zone": "Lekki inner",
+      "zone_colour": "Sky",
+      "use": "Home",
+      "starting_tier": "Upper-mid",
+      "approx_centre": {
+        "lat": 6.429,
+        "lon": 3.52,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 12,
+      "name": "Chevron & Ikota",
+      "zone": "Lekki inner",
+      "zone_colour": "Sky",
+      "use": "Home",
+      "starting_tier": "Upper",
+      "approx_centre": {
+        "lat": 6.44,
+        "lon": 3.54,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 13,
+      "name": "Victoria Garden City",
+      "zone": "Lekki inner",
+      "zone_colour": "Sky",
+      "use": "Home",
+      "starting_tier": "Upper",
+      "approx_centre": {
+        "lat": 6.462,
+        "lon": 3.556,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 14,
+      "name": "Ajah & Badore",
+      "zone": "Lekki outer & Ibeju-Epe",
+      "zone_colour": "Palm",
+      "use": "Mixed",
+      "starting_tier": "Upper-mid",
+      "approx_centre": {
+        "lat": 6.468,
+        "lon": 3.572,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 15,
+      "name": "Abraham Adesanya",
+      "zone": "Lekki outer & Ibeju-Epe",
+      "zone_colour": "Palm",
+      "use": "Home",
+      "starting_tier": "Upper-mid",
+      "approx_centre": {
+        "lat": 6.482,
+        "lon": 3.59,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 16,
+      "name": "Sangotedo",
+      "zone": "Lekki outer & Ibeju-Epe",
+      "zone_colour": "Palm",
+      "use": "Home",
+      "starting_tier": "Upper-mid",
+      "approx_centre": {
+        "lat": 6.47,
+        "lon": 3.63,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 17,
+      "name": "Awoyaya & Lakowe",
+      "zone": "Lekki outer & Ibeju-Epe",
+      "zone_colour": "Palm",
+      "use": "Home",
+      "starting_tier": "Middle",
+      "approx_centre": {
+        "lat": 6.468,
+        "lon": 3.685,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 18,
+      "name": "Ibeju-Lekki",
+      "zone": "Lekki outer & Ibeju-Epe",
+      "zone_colour": "Palm",
+      "use": "Mixed",
+      "starting_tier": "Lower-mid",
+      "approx_centre": {
+        "lat": 6.452,
+        "lon": 3.85,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 19,
+      "name": "Epe town",
+      "zone": "Lekki outer & Ibeju-Epe",
+      "zone_colour": "Palm",
+      "use": "Home",
+      "starting_tier": "Affordable",
+      "approx_centre": {
+        "lat": 6.585,
+        "lon": 3.98,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 20,
+      "name": "Yaba, Akoka & Sabo",
+      "zone": "Mainland central",
+      "zone_colour": "Danfo",
+      "use": "Home",
+      "starting_tier": "Upper-mid",
+      "approx_centre": {
+        "lat": 6.512,
+        "lon": 3.378,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 21,
+      "name": "Ebute Metta & Oyingbo",
+      "zone": "Mainland central",
+      "zone_colour": "Danfo",
+      "use": "Mixed",
+      "starting_tier": "Middle",
+      "approx_centre": {
+        "lat": 6.488,
+        "lon": 3.383,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 22,
+      "name": "Surulere core",
+      "zone": "Mainland central",
+      "zone_colour": "Danfo",
+      "use": "Mixed",
+      "starting_tier": "Middle",
+      "approx_centre": {
+        "lat": 6.498,
+        "lon": 3.355,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 23,
+      "name": "Aguda, Itire & Ijesha",
+      "zone": "Mainland central",
+      "zone_colour": "Danfo",
+      "use": "Home",
+      "starting_tier": "Lower-mid",
+      "approx_centre": {
+        "lat": 6.515,
+        "lon": 3.335,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 24,
+      "name": "Mushin & Idi-Araba",
+      "zone": "Mainland central",
+      "zone_colour": "Danfo",
+      "use": "Home",
+      "starting_tier": "Lower-mid",
+      "approx_centre": {
+        "lat": 6.53,
+        "lon": 3.347,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 25,
+      "name": "Ladipo market",
+      "zone": "Mainland central",
+      "zone_colour": "Danfo",
+      "use": "Business",
+      "starting_tier": null,
+      "approx_centre": {
+        "lat": 6.545,
+        "lon": 3.345,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 26,
+      "name": "Shomolu & Bariga",
+      "zone": "Mainland central",
+      "zone_colour": "Danfo",
+      "use": "Home",
+      "starting_tier": "Middle",
+      "approx_centre": {
+        "lat": 6.54,
+        "lon": 3.388,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 27,
+      "name": "Gbagada",
+      "zone": "Mainland central",
+      "zone_colour": "Danfo",
+      "use": "Home",
+      "starting_tier": "Upper-mid",
+      "approx_centre": {
+        "lat": 6.556,
+        "lon": 3.392,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 28,
+      "name": "Ilupeju & Maryland",
+      "zone": "Mainland central",
+      "zone_colour": "Danfo",
+      "use": "Mixed",
+      "starting_tier": "Upper-mid",
+      "approx_centre": {
+        "lat": 6.556,
+        "lon": 3.367,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 29,
+      "name": "Ijora & Badia",
+      "zone": "Mainland central",
+      "zone_colour": "Danfo",
+      "use": "Home",
+      "starting_tier": "Affordable",
+      "approx_centre": {
+        "lat": 6.47,
+        "lon": 3.366,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 30,
+      "name": "Ikeja GRA",
+      "zone": "Ikeja & north",
+      "zone_colour": "Laterite",
+      "use": "Home",
+      "starting_tier": "Upper",
+      "approx_centre": {
+        "lat": 6.58,
+        "lon": 3.352,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 31,
+      "name": "Ikeja central",
+      "zone": "Ikeja & north",
+      "zone_colour": "Laterite",
+      "use": "Mixed",
+      "starting_tier": "Upper-mid",
+      "approx_centre": {
+        "lat": 6.6,
+        "lon": 3.35,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 32,
+      "name": "Computer Village",
+      "zone": "Ikeja & north",
+      "zone_colour": "Laterite",
+      "use": "Business",
+      "starting_tier": null,
+      "approx_centre": {
+        "lat": 6.595,
+        "lon": 3.34,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 33,
+      "name": "Ogba & Agidingbi",
+      "zone": "Ikeja & north",
+      "zone_colour": "Laterite",
+      "use": "Home",
+      "starting_tier": "Middle",
+      "approx_centre": {
+        "lat": 6.625,
+        "lon": 3.34,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 34,
+      "name": "Omole Phase 1 & 2",
+      "zone": "Ikeja & north",
+      "zone_colour": "Laterite",
+      "use": "Home",
+      "starting_tier": "Upper-mid",
+      "approx_centre": {
+        "lat": 6.636,
+        "lon": 3.368,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 35,
+      "name": "Magodo GRA",
+      "zone": "Ikeja & north",
+      "zone_colour": "Laterite",
+      "use": "Home",
+      "starting_tier": "Upper",
+      "approx_centre": {
+        "lat": 6.62,
+        "lon": 3.386,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 36,
+      "name": "Ojodu & Berger",
+      "zone": "Ikeja & north",
+      "zone_colour": "Laterite",
+      "use": "Home",
+      "starting_tier": "Middle",
+      "approx_centre": {
+        "lat": 6.648,
+        "lon": 3.378,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 37,
+      "name": "Isheri North & Mile 12",
+      "zone": "Ikeja & north",
+      "zone_colour": "Laterite",
+      "use": "Home",
+      "starting_tier": "Lower-mid",
+      "approx_centre": {
+        "lat": 6.628,
+        "lon": 3.41,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 38,
+      "name": "Ketu & Ojota",
+      "zone": "Ikeja & north",
+      "zone_colour": "Laterite",
+      "use": "Home",
+      "starting_tier": "Middle",
+      "approx_centre": {
+        "lat": 6.594,
+        "lon": 3.39,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 39,
+      "name": "Agege",
+      "zone": "Ikeja & north",
+      "zone_colour": "Laterite",
+      "use": "Home",
+      "starting_tier": "Lower-mid",
+      "approx_centre": {
+        "lat": 6.62,
+        "lon": 3.32,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 40,
+      "name": "Oshodi & Mafoluku",
+      "zone": "Oshodi-Isolo & Alimosho",
+      "zone_colour": "Lilac",
+      "use": "Mixed",
+      "starting_tier": "Lower-mid",
+      "approx_centre": {
+        "lat": 6.555,
+        "lon": 3.33,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 41,
+      "name": "Isolo, Okota & Ejigbo",
+      "zone": "Oshodi-Isolo & Alimosho",
+      "zone_colour": "Lilac",
+      "use": "Home",
+      "starting_tier": "Middle",
+      "approx_centre": {
+        "lat": 6.52,
+        "lon": 3.31,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 42,
+      "name": "Egbeda & Idimu",
+      "zone": "Oshodi-Isolo & Alimosho",
+      "zone_colour": "Lilac",
+      "use": "Home",
+      "starting_tier": "Lower-mid",
+      "approx_centre": {
+        "lat": 6.59,
+        "lon": 3.282,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 43,
+      "name": "Ikotun & Igando",
+      "zone": "Oshodi-Isolo & Alimosho",
+      "zone_colour": "Lilac",
+      "use": "Home",
+      "starting_tier": "Lower-mid",
+      "approx_centre": {
+        "lat": 6.555,
+        "lon": 3.25,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 44,
+      "name": "Ipaja & Ayobo",
+      "zone": "Oshodi-Isolo & Alimosho",
+      "zone_colour": "Lilac",
+      "use": "Home",
+      "starting_tier": "Affordable",
+      "approx_centre": {
+        "lat": 6.612,
+        "lon": 3.262,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 45,
+      "name": "Abule Egba",
+      "zone": "Oshodi-Isolo & Alimosho",
+      "zone_colour": "Lilac",
+      "use": "Home",
+      "starting_tier": "Lower-mid",
+      "approx_centre": {
+        "lat": 6.645,
+        "lon": 3.3,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 46,
+      "name": "Apapa & Apapa GRA",
+      "zone": "Western corridor",
+      "zone_colour": "Okra",
+      "use": "Mixed",
+      "starting_tier": "Middle",
+      "approx_centre": {
+        "lat": 6.448,
+        "lon": 3.36,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 47,
+      "name": "Ajegunle & Olodi",
+      "zone": "Western corridor",
+      "zone_colour": "Okra",
+      "use": "Home",
+      "starting_tier": "Affordable",
+      "approx_centre": {
+        "lat": 6.455,
+        "lon": 3.335,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 48,
+      "name": "Festac Town",
+      "zone": "Western corridor",
+      "zone_colour": "Okra",
+      "use": "Home",
+      "starting_tier": "Middle",
+      "approx_centre": {
+        "lat": 6.47,
+        "lon": 3.28,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 49,
+      "name": "Amuwo Odofin",
+      "zone": "Western corridor",
+      "zone_colour": "Okra",
+      "use": "Home",
+      "starting_tier": "Middle",
+      "approx_centre": {
+        "lat": 6.465,
+        "lon": 3.302,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 50,
+      "name": "Alaba International",
+      "zone": "Western corridor",
+      "zone_colour": "Okra",
+      "use": "Business",
+      "starting_tier": null,
+      "approx_centre": {
+        "lat": 6.46,
+        "lon": 3.19,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 51,
+      "name": "Trade Fair Complex",
+      "zone": "Western corridor",
+      "zone_colour": "Okra",
+      "use": "Business",
+      "starting_tier": null,
+      "approx_centre": {
+        "lat": 6.465,
+        "lon": 3.245,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 52,
+      "name": "Ojo & LASU",
+      "zone": "Western corridor",
+      "zone_colour": "Okra",
+      "use": "Home",
+      "starting_tier": "Affordable",
+      "approx_centre": {
+        "lat": 6.472,
+        "lon": 3.17,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 53,
+      "name": "Ijanikin",
+      "zone": "Western corridor",
+      "zone_colour": "Okra",
+      "use": "Home",
+      "starting_tier": "Affordable",
+      "approx_centre": {
+        "lat": 6.48,
+        "lon": 3.12,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 54,
+      "name": "Badagry town",
+      "zone": "Western corridor",
+      "zone_colour": "Okra",
+      "use": "Home",
+      "starting_tier": "Affordable",
+      "approx_centre": {
+        "lat": 6.415,
+        "lon": 2.89,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 55,
+      "name": "Ikorodu town",
+      "zone": "Ikorodu",
+      "zone_colour": "Adire",
+      "use": "Mixed",
+      "starting_tier": "Affordable",
+      "approx_centre": {
+        "lat": 6.615,
+        "lon": 3.505,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    },
+    {
+      "id": 56,
+      "name": "Ikorodu outer",
+      "zone": "Ikorodu",
+      "zone_colour": "Adire",
+      "use": "Home",
+      "starting_tier": "Affordable",
+      "approx_centre": {
+        "lat": 6.65,
+        "lon": 3.55,
+        "note": "approximate, for the schematic map only; replace with the boundary GeoJSON"
+      }
+    }
+  ]
+}
