@@ -16,7 +16,7 @@ import { Logo } from '../ui/kit.tsx'
 import { admin } from './admin.tsx'
 import { config } from './config.ts'
 import { count, get, lagosDay, lagosDayStart } from './db.ts'
-import { basicForm, basicResult, businessPage, contactPage, dataRequestPage, methodPage, notFoundPage, privacyPage } from './pages/docs.tsx'
+import { basicForm, basicResult, contactPage, dataRequestPage, methodPage, notFoundPage, privacyPage } from './pages/docs.tsx'
 import { TileMap, indexPage, scopePath } from './pages/index-page.tsx'
 import { html } from './pages/layout.tsx'
 import { shareCard } from './pages/print.tsx'
@@ -204,7 +204,6 @@ app.get('/map', (c) => {
 
 app.get('/privacy', (c) => c.html(privacyPage()))
 app.get('/method', (c) => c.html(methodPage()))
-app.get('/business', (c) => c.html(businessPage()))
 app.get('/contact', (c) => c.html(contactPage()))
 app.get('/data-requests', (c) => c.html(dataRequestPage()))
 app.post('/data-requests', async (c) => {

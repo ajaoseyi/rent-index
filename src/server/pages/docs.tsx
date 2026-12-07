@@ -68,17 +68,6 @@ export const methodPage = () => doc('How we make these numbers', '/method', (
   </>
 ))
 
-export const businessPage = () => doc('Data for business', '/business', (
-  <>
-    <p>Rentdex licenses detailed data on rents actually paid in Lagos, by area and property type, for lenders, valuers, developers, rent-finance companies and researchers.</p>
-    <ul>
-      <li>Medians, ranges and sample sizes by area, type and quarter, as a file export.</li>
-      <li>The gap between asking and paid rents.</li>
-      <li>Power, road and flooding signals.</li>
-    </ul>
-    <p>Nothing finer than a tile of about 1 km² is ever shared, and contracts ban re-identification. We’re looking for pilot partners: <Email /></p>
-  </>
-))
 export const contactPage = () => doc('Contact', '/contact', <p>Questions, corrections, press or complaints: <Email /></p>)
 export const notFoundPage = () => doc('We can’t find that page', '/404', <p><a href="/">See rents across Lagos</a> or <a href="/share">share yours</a>.</p>, true)
 

@@ -7,7 +7,7 @@ import type { ResultPayload, Submission } from '../shared/submission.ts'
 import { config } from './config.ts'
 import { all, audit, get, run, tx } from './db.ts'
 import { hmac, type User } from './security.ts'
-import { invalidate, quantile, resultFor } from './stats.ts'
+import { addValid, quantile, refresh, resultFor, validAnswers } from './stats.ts'
 
 export const FLAGS: Record<string, string> = {
   fast: 'Finished in under 30 seconds',
@@ -27,6 +27,9 @@ const inLagos = (cell: string) => {
   const [lat, lng] = cellToLatLng(cell)
   return lat > 6.3 && lat < 6.75 && lng > 2.65 && lng < 4.4
 }
+
+/** Which group an answer belongs to, so the stats reload only that one. */
+export type Changed = { type: string; area_id: number; created_at: number }
 
 export type SaveResult = { ok: true; result: ResultPayload } | { ok: false; error: 'receipt-taken' | 'cell' }
 
@@ -55,7 +58,7 @@ export function saveSubmission(s: Submission, source: 'online' | 'agent' | 'basi
      AND start_month = ? AND ifnull(cell,'') = ? AND created_at > ?`,
     area.id, s.type, s.use, s.amount, s.period, s.years, s.startYear, s.startMonth, s.cell ?? '', now - 864e5,
   )) flags.push('identical')
-  const peers = all<{ annual: number }>(`SELECT annual FROM submissions WHERE area_id = ? AND type = ? AND status = 'valid'`, area.id, s.type)
+  const peers = validAnswers(area.id, s.type) // already in memory
   if (peers.length >= MIN_ANSWERS) {
     const m = quantile(peers.map((p) => [p.annual, 1]), 0.5)
     if (annual > m * 3 || annual < m / 3) flags.push('outlier')
@@ -70,7 +73,8 @@ export function saveSubmission(s: Submission, source: 'online' | 'agent' | 'basi
   const status = flags.includes('burst') ? 'held'
     : quality < config.qualityThreshold || flags.some((f) => !SCORE_ONLY.has(f)) ? 'review' : 'valid'
 
-  tx(() => {
+  const held: Changed[] = []
+  const saved = tx(() => {
     const cols = {
       id: s.id, receipt_hash: receipt, created_at: now, source, agent_id: agent?.id ?? null, campaign: s.campaign ?? null, device_hash: device,
       use: s.use, kind: type.kind, type: s.type, area_id: area.id, micro_area: s.micro, lga: area.lga, cell: s.cell,
@@ -84,12 +88,16 @@ export function saveSubmission(s: Submission, source: 'online' | 'agent' | 'basi
     run(`INSERT INTO submissions (${keys.join(',')}) VALUES (${keys.map(() => '?').join(',')})`, ...Object.values(cols))
     // "Hold the batch": earlier answers in the same burst wait for review too.
     for (const [on, col, v] of [[areaBurst, 'area_id', area.id], [linkBurst, 'campaign', s.campaign]] as const) {
-      if (on) run(
+      if (on) held.push(...all<Changed>(
         `UPDATE submissions SET status = 'held', flags = trim(flags || ',burst', ',')
-         WHERE ${col} = ? AND status = 'valid' AND reviewed_at IS NULL AND source != 'agent' AND created_at > ?`, v!, since)
+         WHERE ${col} = ? AND status = 'valid' AND reviewed_at IS NULL AND source != 'agent' AND created_at > ?
+         RETURNING type, area_id, created_at`, v!, since))
     }
+    return cols
   })
-  invalidate()
+  // Only the groups this answer and any held batch belong to change; nothing else is recalculated.
+  if (status === 'valid') addValid(saved)
+  refresh(held)
   return { ok: true, result: resultFor(row) }
 }
 
@@ -97,9 +105,9 @@ export function saveSubmission(s: Submission, source: 'online' | 'agent' | 'basi
 export function deleteByReceipt(input: string, actor: string): boolean {
   const code = normaliseReceipt(input)
   if (!code) return false
-  const { changes } = run('DELETE FROM submissions WHERE receipt_hash = ?', hmac('receipt', code))
-  if (!changes) return false
+  const gone = all<Changed & { status: string }>('DELETE FROM submissions WHERE receipt_hash = ? RETURNING type, area_id, created_at, status', hmac('receipt', code))
+  if (!gone.length) return false
   audit(actor, 'submission.delete', 'by receipt code')
-  invalidate()
+  refresh(gone.filter((g) => g.status === 'valid'))
   return true
 }

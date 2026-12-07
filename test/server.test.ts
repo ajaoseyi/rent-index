@@ -10,7 +10,7 @@ process.env.IP_HOURLY_LIMIT = '100000'
 const { app } = await import('../src/server/app.tsx')
 const { all, db, get, purge, run } = await import('../src/server/db.ts')
 const { hashPassword, newTotpSecret, totp } = await import('../src/server/security.ts')
-const { cell, invalidate, quantile } = await import('../src/server/stats.ts')
+const { cell, drivers, invalidate, quantile, renewalRise, trend } = await import('../src/server/stats.ts')
 const { areaBySlug } = await import('../src/shared/areas.ts')
 
 const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
@@ -39,6 +39,12 @@ test('quantiles', () => {
   assert.equal(quantile(v([1, 2, 3]), 0.5), 2)
   assert.equal(quantile(v([1, 2, 3, 4]), 0.5), 2.5)
   assert.equal(quantile([[10, 1], [20, 3]], 0.5) > 15, true)
+  // A weight-3 answer counts exactly like three identical answers.
+  const expand = (a: [number, number][]) => a.flatMap(([x, w]) => Array<[number, number]>(w).fill([x, 1]))
+  for (const a of [[[10, 1], [20, 3], [30, 1], [40, 1], [50, 1]], [[10, 3], [20, 1], [30, 1], [40, 3]], [[5, 1], [6, 3], [7, 3], [9, 1]]] as [number, number][][]) {
+    for (const q of [0.04, 0.25, 0.5, 0.75, 0.96]) assert.equal(quantile(a, q), quantile(expand(a), q), `${JSON.stringify(a)} q=${q}`)
+  }
+  assert.equal(quantile([[10, 1], [20, 3], [30, 1], [40, 1], [50, 1]], 0.5), 20)
 })
 
 test('result: first, thin, then comparison at 10', async () => {
@@ -108,6 +114,38 @@ test('outlier against the area median', async () => {
 test('a burst holds the whole batch', async () => {
   for (let i = 0; i < 21; i++) await send({ amount: 1_500_000 + i * 10_000 })
   assert.deepEqual(all<{ status: string; n: number }>('SELECT status, count(*) n FROM submissions GROUP BY status').map((r) => ({ ...r })), [{ status: 'held', n: 21 }])
+})
+
+test('kept figures match a full recalculation after submissions, a release, a held burst and deletions', async () => {
+  const ikeja = { kind: 'area' as const, area: areaBySlug('ikeja-gra')! }
+  const scopes = [yaba, ikeja, { kind: 'zone' as const, zone: yaba.area.zone.id }, { kind: 'zone' as const, zone: ikeja.area.zone.id }, { kind: 'lagos' as const }]
+  const snapshot = () => scopes.flatMap((s) => ['mini-flat', 'self-contain'].map((t) => JSON.stringify([cell(s, t), trend(s, t), drivers(s, t), renewalRise(s, t)])))
+  const fresh = () => { const kept = snapshot(); invalidate(); assert.deepEqual(kept, snapshot()) }
+
+  const keep: ReturnType<typeof sample>[] = []
+  for (let i = 0; i < 12; i++) {
+    const s = sample({ amount: 1_500_000 + i * 50_000, startMonth: 1 + (i % 12) })
+    keep.push(s)
+    await post('/api/submissions', s)
+    await send({ areaId: ikeja.area.id, micro: null, amount: 4_000_000 + i * 100_000, type: 'self-contain' })
+    run('UPDATE submissions SET created_at = created_at - 3600000')
+  }
+  invalidate() // the test moved dates in the database directly
+  run(`INSERT INTO releases (at, next_date, by) VALUES (?, '2030-01-01', 't')`, Date.now())
+  snapshot() // fill what is kept
+  for (let i = 0; i < 3; i++) await send({ amount: 1_600_000 + i * 10_000 }) // after the release: live counts move, figures don't
+  assert.equal(cell(yaba, 'mini-flat').live, 15)
+  assert.equal(cell(yaba, 'mini-flat').figure?.n, 12)
+  fresh()
+  // A deletion from before the release changes the published figure for the area, its zone and Lagos.
+  assert.equal((await form('/data-requests', { receipt: keep[0].receipt })).status, 200)
+  assert.equal(cell(yaba, 'mini-flat').figure?.n, 11)
+  assert.equal(cell({ kind: 'lagos' }, 'mini-flat').figure?.n, 11)
+  fresh()
+  // A burst holds earlier answers in the same area: only that group is reloaded.
+  for (let i = 0; i < 21; i++) await send({ amount: 1_700_000 + i * 10_000 })
+  assert.equal(cell(yaba, 'mini-flat').live, 11)
+  fresh()
 })
 
 test('nothing identifying is stored', async () => {

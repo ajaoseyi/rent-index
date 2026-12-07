@@ -13,8 +13,8 @@ import { TILES } from './map.gen.ts'
 import { html } from './pages/layout.tsx'
 import { leaflet } from './pages/print.tsx'
 import { currentUser, hashPassword, login, logout, type User } from './security.ts'
-import { benchmark, invalidate, latestRelease, type Row } from './stats.ts'
-import { FLAGS, deleteByReceipt } from './submissions.ts'
+import { benchmark, latestRelease, refresh, warm, type Row } from './stats.ts'
+import { FLAGS, deleteByReceipt, type Changed } from './submissions.ts'
 
 export const admin = new Hono<{ Variables: { user: User } }>()
 const CSS = 'src/styles/admin.css'
@@ -160,17 +160,17 @@ admin.get('/review', (c) => {
 admin.post('/review', async (c) => {
   const f = await form(c), to = f('to'), u = c.get('user')
   if (to === 'valid' || to === 'rejected') {
-    const r = run(`UPDATE submissions SET status = ?, reviewed_at = ?, reviewed_by = ? WHERE id = ? AND status IN ('review','held')`, to, Date.now(), u.id, f('id'))
-    if (r.changes) { audit(u.code, `submission.${to}`, f('id')); invalidate() }
+    const r = all<Changed>(`UPDATE submissions SET status = ?, reviewed_at = ?, reviewed_by = ? WHERE id = ? AND status IN ('review','held') RETURNING type, area_id, created_at`, to, Date.now(), u.id, f('id'))
+    if (r.length) { audit(u.code, `submission.${to}`, f('id')); if (to === 'valid') refresh(r) }
   }
   return c.redirect('/admin/review', 303)
 })
 admin.post('/review/held', async (c) => {
   const f = await form(c), to = f('to'), u = c.get('user')
   if (to === 'valid' || to === 'rejected') {
-    const r = run(`UPDATE submissions SET status = ?, reviewed_at = ?, reviewed_by = ? WHERE status = 'held'`, to, Date.now(), u.id)
-    audit(u.code, `submission.${to}.held`, `${r.changes} answers`)
-    invalidate()
+    const r = all<Changed>(`UPDATE submissions SET status = ?, reviewed_at = ?, reviewed_by = ? WHERE status = 'held' RETURNING type, area_id, created_at`, to, Date.now(), u.id)
+    audit(u.code, `submission.${to}.held`, `${r.length} answers`)
+    if (to === 'valid') refresh(r)
   }
   return c.redirect('/admin/review', 303)
 })
@@ -322,6 +322,7 @@ admin.post('/release', async (c) => {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(next)) return c.html(dataPage(u, 'Pick a date for the next update.'), 400)
   run('INSERT INTO releases (at, next_date, by) VALUES (?, ?, ?)', Date.now(), next, u.code)
   audit(u.code, 'release')
+  warm() // the new figures are worked out now, while the admin waits, not by the first visitor
   return c.html(dataPage(u, <>Published. <a href="/">See the public page</a></>))
 })
 admin.post('/delete', async (c) => {

@@ -83,6 +83,11 @@ const MIGRATIONS = [
   -- The public page only uses answers received before the latest release.
   CREATE TABLE releases (id INTEGER PRIMARY KEY, at INTEGER NOT NULL, next_date TEXT NOT NULL, by TEXT NOT NULL) STRICT;
   `,
+  // Burst checks count the last 10 minutes for one area or one link, on every submission.
+  `
+  CREATE INDEX sub_area_created ON submissions(area_id, created_at);
+  CREATE INDEX sub_campaign_created ON submissions(campaign, created_at) WHERE campaign IS NOT NULL;
+  `,
 ]
 
 export function openDb(file: string) {

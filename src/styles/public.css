@@ -133,6 +133,8 @@
 .doc fieldset { display: flex; flex-direction: column; gap: 16px; }
 
 dialog { border: 0; border-radius: 18px; padding: 0; width: min(560px, calc(100vw - 24px)); max-height: min(760px, calc(100vh - 24px)); background: var(--color-paper); color: var(--color-ink); }
+/* Without JavaScript the type picker on the Lagos page links to #dlg-type: show it in place. */
+dialog:target:not([open]) { display: block; position: static; margin: 0 auto 24px; }
 dialog::backdrop { background: rgb(20 19 16 / 0.5); }
 .dlg { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
 .dlg > div:first-child { display: flex; justify-content: space-between; align-items: center; }

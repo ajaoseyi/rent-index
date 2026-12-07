@@ -271,7 +271,7 @@ export function indexPage(scope: Scope, type: PropertyType) {
           </div>
           <h1>
             What does rent really cost in <a class="pick" href="#explore" data-open="area">{name}<Icon name="down" weight={2.4} /></a> for {article(type)}{' '}
-            <a class="pick" href="#types" data-open="type">{type.one}<Icon name="down" weight={2.4} /></a>?
+            <a class="pick" href={scope.kind === 'lagos' ? '#dlg-type' : '#types'} data-open="type">{type.one}<Icon name="down" weight={2.4} /></a>?
           </h1>
         </div>
       </div>
@@ -294,10 +294,12 @@ export function indexPage(scope: Scope, type: PropertyType) {
             <Ranges rows={scope.kind === 'zone' ? areaRows(scope.zone) : zoneRows()} />
           </section>
         )}
-        <section class="sec" id="types">
-          <header><h2>Every type of {type.kind === 'home' ? 'place' : 'business space'} in {name}</h2><p>Dot = median. Line = middle half of renters. Grey = fewer than 10 answers, not published.</p></header>
-          <Ranges rows={typeRows()} />
-        </section>
+        {scope.kind !== 'lagos' && (
+          <section class="sec" id="types">
+            <header><h2>Every type of {type.kind === 'home' ? 'place' : 'business space'} in {name}</h2><p>Dot = median. Line = middle half of renters. Grey = fewer than 10 answers, not published.</p></header>
+            <Ranges rows={typeRows()} />
+          </section>
+        )}
         {(q.length >= 2 || moves.length > 0 || renew) && (
           <div class="pair">
             {q.length >= 2 && (

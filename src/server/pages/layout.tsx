@@ -58,8 +58,6 @@ export function html(head: Head, entry: string, body: ComponentChildren, attrs: 
 const Links = () => (
   <>
     <a href="/#explore">Explore areas</a>
-    <a href="/method">Method</a>
-    <a href="/business">Data for business</a>
   </>
 )
 
@@ -94,7 +92,6 @@ export function Site({ zone, share = '/share?c=site', children }: { zone?: Zone;
             <a href="/privacy">Privacy notice</a>
             <a href="/data-requests">Data requests</a>
             <a href="/contact">Contact</a>
-            <a href="/business">Licensing for businesses</a>
             <a href="/method">Method</a>
           </nav>
         </div>
