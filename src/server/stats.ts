@@ -104,6 +104,14 @@ export function addValid(row: Row) {
   touched(row.type, row.area_id, row.created_at)
 }
 
+/** The optional answers of one valid answer changed: patch it in place, nothing reloaded. */
+export function updateValid(c: { id: string; type: string; area_id: number; created_at: number }, fields: Pick<Row, 'band' | 'road' | 'flooding' | 'gated'>) {
+  touched(c.type, c.area_id, c.created_at)
+  if (!groups) return // loads with it on first use
+  const r = groups.get(c.type)?.get(c.area_id)?.find((x) => x.id === c.id)
+  if (r) Object.assign(r, fields)
+}
+
 /** After review, holds or deletions: reload only the groups these answers belong to. */
 export function refresh(changed: { type: string; area_id: number; created_at: number }[]) {
   const seen = new Set<string>()

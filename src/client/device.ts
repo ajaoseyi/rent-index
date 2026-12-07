@@ -1,6 +1,6 @@
 // Everything the phone keeps: the answer in progress, the queue of unsent answers, the agent's details.
 import { newReceipt } from '../shared/receipt.ts'
-import { GATE_COOKIE, type ResultPayload, type Submission } from '../shared/submission.ts'
+import { GATE_COOKIE, type Extras, type ResultPayload, type Submission } from '../shared/submission.ts'
 
 // Storage can be blocked in some in-app browsers; fall back to memory so the form still works.
 const memory = new Map<string, string>()
@@ -62,14 +62,22 @@ export const sharedBefore = () => !!local.get<Shared>('rdx.shared')
 export interface AgentInfo { code: string; name: string; target: number; today: number; day: string; areas: string[] }
 
 // ── Queue ───────────────────────────────────────────────────────────────────
-export interface Queued { payload: Submission & { website?: string }; agent: boolean }
+/** An answer. Items queued before extras existed have no kind. */
+export interface Queued { kind?: 'answer'; payload: Submission & { website?: string }; agent: boolean }
+/** The optional screens for an answer already queued or sent. Only the latest copy is kept. */
+export interface QueuedExtras { kind: 'extras'; id: string; extras: Extras }
+type Item = Queued | QueuedExtras
 const QUEUE = 'rdx.queue'
-export const queue = () => local.get<Queued[]>(QUEUE) ?? []
+const all = () => local.get<Item[]>(QUEUE) ?? []
+const key = (x: Item) => (x.kind === 'extras' ? `x:${x.id}` : x.payload.id)
+const isAnswer = (x: Item): x is Queued => x.kind !== 'extras'
+/** Answers still waiting to go. */
+export const queue = () => all().filter(isAnswer)
 const listeners = new Set<() => void>()
 export const onQueue = (fn: () => void) => { listeners.add(fn); return () => void listeners.delete(fn) }
-const write = (q: Queued[]) => { local.set(QUEUE, q); listeners.forEach((fn) => fn()) }
-export const enqueue = (item: Queued) => write([...queue().filter((x) => x.payload.id !== item.payload.id), item])
-const drop = (id: string) => write(queue().filter((x) => x.payload.id !== id))
+const write = (q: Item[]) => { local.set(QUEUE, q); listeners.forEach((fn) => fn()) }
+export const enqueue = (item: Item) => write([...all().filter((x) => key(x) !== key(item)), item])
+const drop = (k: string) => write(all().filter((x) => key(x) !== k))
 
 export type Sent =
   | { state: 'sent'; result: ResultPayload; receipt: string }
@@ -97,26 +105,54 @@ async function post(item: Queued): Promise<Sent> {
     const payload = { ...item.payload, receipt: newReceipt() }
     const next = { ...item, payload }
     enqueue(next)
+    // Extras waiting for this answer must prove ownership with the new code.
+    const x = all().find((q): q is QueuedExtras => q.kind === 'extras' && q.id === payload.id)
+    if (x) enqueue({ ...x, extras: { ...x.extras, receipt: payload.receipt } })
     return post(next)
   }
   if (r.status === 400) return { state: 'refused' }
   return { state: 'waiting', why: 'busy' }
 }
 
+/** Sent, refused for good (drop it), or try again later. */
+async function postExtras(x: QueuedExtras): Promise<'done' | 'offline' | 'later'> {
+  try {
+    const r = await fetch(`/api/submissions/${x.id}/extras`, {
+      method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(x.extras),
+    })
+    return r.ok || (r.status >= 400 && r.status < 429) ? 'done' : 'later'
+  } catch {
+    return 'offline'
+  }
+}
+
 let running: Promise<Map<string, Sent>> | null = null
-/** Send everything waiting. An answer leaves the queue only when the server has confirmed it. */
+/** Send everything waiting, in order. An item leaves the queue only when the server has answered it for good. */
 export function sync(): Promise<Map<string, Sent>> {
   return (running ??= (async () => {
     const out = new Map<string, Sent>()
-    for (const item of queue()) {
+    for (const k of all().map(key)) {
+      const item = all().find((x) => key(x) === k) // re-read: a retry may have changed its receipt
+      if (!item) continue
+      if (!isAnswer(item)) {
+        if (queue().some((a) => a.payload.id === item.id)) continue // its answer hasn't gone yet
+        const r = await postExtras(item)
+        if (r === 'done') drop(k)
+        else if (r === 'offline') break
+        continue
+      }
       const r = await post(item)
       out.set(item.payload.id, r)
-      if (r.state !== 'waiting') drop(item.payload.id)
-      else if (r.why === 'offline') break
+      if (r.state !== 'waiting') drop(k)
+      if (r.state === 'refused') drop(`x:${item.payload.id}`)
+      else if (r.state === 'waiting' && r.why === 'offline') break
     }
     return out
   })().finally(() => { running = null }))
 }
+
+/** Is anything (answer or extras) still waiting to go? */
+export const pending = () => all().length > 0
 
 /** The item must already be enqueued. */
 export async function submit(item: Queued): Promise<Sent> {

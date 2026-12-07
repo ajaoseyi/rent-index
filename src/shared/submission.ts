@@ -84,13 +84,8 @@ export function parseSubmission(body: unknown, now = new Date()): Parsed {
   if (b.previousAnnual !== undefined && !int(b.previousAnnual, 1, 99_999_999_999_9)) return bad('previousAnnual')
   if (b.floorArea !== undefined && !int(b.floorArea, 1, 100_000)) return bad('floorArea')
 
-  const picked: Partial<Record<OptionKey, string>> = {}
-  for (const k of OPTION_KEYS) {
-    const v = b[k]
-    if (v == null) continue
-    if (!OPTIONS[k].some(([id]) => id === v)) return bad(k)
-    picked[k] = v as string
-  }
+  const picked = pickOptions(b)
+  if (typeof picked === 'string') return bad(picked)
   if (b.device !== undefined && !uuid(b.device)) return bad('device')
 
   return {
@@ -111,6 +106,41 @@ export function parseSubmission(body: unknown, now = new Date()): Parsed {
       campaign: cleanCampaign(b.campaign),
     },
   }
+}
+
+/** The optional answers, or the name of the first one that isn't a known choice. */
+function pickOptions(b: Record<string, unknown>): Partial<Record<OptionKey, string>> | string {
+  const picked: Partial<Record<OptionKey, string>> = {}
+  for (const k of OPTION_KEYS) {
+    const v = b[k]
+    if (v == null) continue
+    if (!OPTIONS[k].some(([id]) => id === v)) return k
+    picked[k] = v as string
+  }
+  return picked
+}
+
+/**
+ * The optional screens (power, street, building), sent after the answer itself is saved.
+ * Each send carries all of them, so a choice that was cleared is cleared on the server too.
+ * The receipt code proves the phone sending them is the one that sent the answer.
+ */
+export interface Extras extends Partial<Record<OptionKey, string>> {
+  receipt: string
+  floorArea?: number
+}
+const EXTRA_KEYS = new Set<string>(['receipt', 'floorArea', ...OPTION_KEYS])
+
+export function parseExtras(body: unknown): { ok: true; value: Extras } | { ok: false; error: string } {
+  if (!body || typeof body !== 'object' || Array.isArray(body)) return { ok: false, error: 'body' }
+  const b = body as Record<string, unknown>
+  if (Object.keys(b).some((k) => !EXTRA_KEYS.has(k))) return { ok: false, error: 'unknown field' }
+  const receipt = typeof b.receipt === 'string' ? normaliseReceipt(b.receipt) : null
+  if (!receipt) return { ok: false, error: 'receipt' }
+  if (b.floorArea != null && !(Number.isInteger(b.floorArea) && (b.floorArea as number) >= 1 && (b.floorArea as number) <= 100_000)) return { ok: false, error: 'floorArea' }
+  const picked = pickOptions(b)
+  if (typeof picked === 'string') return { ok: false, error: picked }
+  return { ok: true, value: { ...picked, receipt, floorArea: (b.floorArea as number | null | undefined) ?? undefined } }
 }
 
 /** What the respondent sees afterwards. Built on the server; contains only aggregates. */

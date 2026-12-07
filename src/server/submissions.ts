@@ -1,13 +1,13 @@
 import { cellToLatLng, isValidCell } from 'h3-js'
 import { areaById } from '../shared/areas.ts'
 import { annualRent, checkRent } from '../shared/money.ts'
-import { MIN_ANSWERS, typeById } from '../shared/options.ts'
+import { MIN_ANSWERS, OPTION_KEYS, typeById } from '../shared/options.ts'
 import { normaliseReceipt } from '../shared/receipt.ts'
-import type { ResultPayload, Submission } from '../shared/submission.ts'
+import type { Extras, ResultPayload, Submission } from '../shared/submission.ts'
 import { config } from './config.ts'
 import { all, audit, get, run, tx } from './db.ts'
 import { hmac, type User } from './security.ts'
-import { addValid, quantile, refresh, resultFor, validAnswers } from './stats.ts'
+import { addValid, quantile, refresh, resultFor, updateValid, validAnswers } from './stats.ts'
 
 export const FLAGS: Record<string, string> = {
   fast: 'Finished in under 30 seconds',
@@ -99,6 +99,32 @@ export function saveSubmission(s: Submission, source: 'online' | 'agent' | 'basi
   if (status === 'valid') addValid(saved)
   refresh(held)
   return { ok: true, result: resultFor(row) }
+}
+
+/** How long after the answer its optional screens may still arrive (a phone may have been offline). */
+const EXTRAS_WINDOW = 7 * 864e5
+const HOME_ONLY = new Set<string>(['units', 'age', 'gated'])
+const BUSINESS_ONLY = new Set<string>(['size', 'floor', 'mainRoad', 'floorArea'])
+
+/**
+ * The optional screens arrive after the answer is saved. They replace whatever extras the answer had,
+ * so the last send wins. Unknown id and wrong receipt look the same, so nobody can probe for answers.
+ */
+export function saveExtras(id: string, e: Extras, now = Date.now()): 'ok' | 'missing' | 'closed' {
+  const row = get<Changed & { receipt_hash: string; kind: string; status: string }>(
+    'SELECT receipt_hash, kind, type, area_id, created_at, status FROM submissions WHERE id = ?', id)
+  if (!row || row.receipt_hash !== hmac('receipt', e.receipt)) return 'missing'
+  if (now - row.created_at > EXTRAS_WINDOW) return 'closed'
+  const skip = row.kind === 'business' ? HOME_ONLY : BUSINESS_ONLY
+  const val = (k: string) => (skip.has(k) ? null : (e as unknown as Record<string, string | number | undefined>)[k] ?? null)
+  const cols: Record<string, string | number | null> = Object.fromEntries(
+    OPTION_KEYS.map((k) => [k === 'mainRoad' ? 'main_road' : k, val(k)]))
+  cols.floor_area = val('floorArea')
+  run(`UPDATE submissions SET ${Object.keys(cols).map((c) => `${c} = ?`).join(', ')} WHERE id = ?`, ...Object.values(cols), id)
+  // Power, road, flooding and gated feed the "what goes with higher rent" figures. Patched in memory:
+  // reloading the group would cost a full read of it on every optional screen.
+  if (row.status === 'valid') updateValid({ ...row, id }, { band: cols.band as string | null, road: cols.road as string | null, flooding: cols.flooding as string | null, gated: cols.gated as string | null })
+  return 'ok'
 }
 
 /** Hard delete. The audit entry records that it happened, not what was in it. */

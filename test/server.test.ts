@@ -144,10 +144,42 @@ test('kept figures match a full recalculation after submissions, a release, a he
   assert.equal(cell(yaba, 'mini-flat').figure?.n, 11)
   assert.equal(cell({ kind: 'lagos' }, 'mini-flat').figure?.n, 11)
   fresh()
+  // Optional answers arriving later for answers from before the release: patched in memory, same as a full reload.
+  const before = JSON.stringify(drivers(yaba, 'mini-flat'))
+  for (const [i, s] of keep.slice(1).entries()) {
+    const r = await post(`/api/submissions/${s.id}/extras`, { receipt: s.receipt, band: i % 2 ? 'A' : 'C', flooding: i % 3 ? 'never' : 'enters', gated: i % 2 ? 'yes' : 'no' })
+    assert.equal(r.status, 204)
+  }
+  assert.notEqual(JSON.stringify(drivers(yaba, 'mini-flat')), before)
+  fresh()
   // A burst holds earlier answers in the same area: only that group is reloaded.
   for (let i = 0; i < 21; i++) await send({ amount: 1_700_000 + i * 10_000 })
   assert.equal(cell(yaba, 'mini-flat').live, 11)
   fresh()
+})
+
+test('extras arrive after the answer and replace the earlier ones', async () => {
+  const s = sample()
+  assert.equal((await post('/api/submissions', s)).status, 200)
+  const extras = (b: unknown) => post(`/api/submissions/${s.id}/extras`, b)
+  const row = () => get<{ band: string | null; flooding: string | null; size: string | null }>('SELECT band, flooding, size FROM submissions WHERE id = ?', s.id)!
+
+  assert.equal((await extras({ receipt: s.receipt, band: 'A' })).status, 204)
+  assert.deepEqual({ ...row() }, { band: 'A', flooding: null, size: null })
+  // The last send wins; a cleared choice is cleared; a business-only answer on a home is ignored.
+  assert.equal((await extras({ receipt: s.receipt, flooding: 'never', size: '10-30' })).status, 204)
+  assert.deepEqual({ ...row() }, { band: null, flooding: 'never', size: null })
+
+  assert.equal((await extras({ receipt: 'WRONG-CODE-123', band: 'A' })).status, 400)
+  const other = sample()
+  assert.equal((await extras({ receipt: other.receipt, band: 'A' })).status, 404) // someone else's code
+  assert.equal((await post(`/api/submissions/${other.id}/extras`, { receipt: other.receipt })).status, 404) // not sent yet
+  assert.equal((await extras({ receipt: s.receipt, band: 'Z' })).status, 400)
+  assert.equal((await extras({ receipt: s.receipt, amount: 1 })).status, 400) // only the optional answers
+  assert.equal(row().flooding, 'never')
+
+  run('UPDATE submissions SET created_at = created_at - ?', 8 * 864e5)
+  assert.equal((await extras({ receipt: s.receipt, band: 'A' })).status, 410)
 })
 
 test('nothing identifying is stored', async () => {

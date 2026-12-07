@@ -42,6 +42,7 @@ const ICONS = {
   delete: 'M9 6h11v12H9l-6-6zM12 10l4 4M16 10l-4 4',
   menu: 'M4 7h16M4 12h16M4 17h16',
   close: 'M6 6l12 12M18 6L6 18',
+  check: 'M5 12.5l4.5 4.5L19 7',
 }
 export const Icon = ({ name, size = 20, weight = 1.8 }: { name: keyof typeof ICONS; size?: number; weight?: number }) => (
   <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width={weight} stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="icon">

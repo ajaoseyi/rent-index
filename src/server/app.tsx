@@ -12,7 +12,7 @@ import { areaById, areaBySlug, zoneById } from '../shared/areas.ts'
 import { digits, checkRent, isImpossible, type Period } from '../shared/money.ts'
 import { DEFAULT_TYPE, typeById, type PropertyType } from '../shared/options.ts'
 import { newReceipt } from '../shared/receipt.ts'
-import { GATE_COOKIE, cleanCampaign, parseSubmission, safeNext } from '../shared/submission.ts'
+import { GATE_COOKIE, cleanCampaign, parseExtras, parseSubmission, safeNext } from '../shared/submission.ts'
 import { Logo } from '../ui/kit.tsx'
 import { admin } from './admin.tsx'
 import { config } from './config.ts'
@@ -23,7 +23,7 @@ import { html } from './pages/layout.tsx'
 import { shareCard } from './pages/print.tsx'
 import { clientIp, currentUser, humanCheck, limited, login } from './security.ts'
 import type { Scope } from './stats.ts'
-import { deleteByReceipt, saveSubmission } from './submissions.ts'
+import { deleteByReceipt, saveExtras, saveSubmission } from './submissions.ts'
 
 export const app = new Hono()
 
@@ -116,6 +116,15 @@ app.post('/api/submissions', async (c) => {
   if (!(await humanCheck(body.turnstile, clientIp(c)))) return c.json({ error: 'challenge' }, 403)
   const r = saveSubmission(p.value, 'online')
   return r.ok ? c.json({ result: r.result }) : c.json({ error: r.error }, r.error === 'receipt-taken' ? 409 : 400)
+})
+
+// The optional screens, after the answer is already saved. The receipt code is the proof, for agents too.
+app.post('/api/submissions/:id/extras', async (c) => {
+  if (limited(`ext:${clientIp(c)}`, config.ipHourly * 4, 36e5)) return c.json({ error: 'busy' }, 429)
+  const p = parseExtras(await c.req.json().catch(() => null))
+  if (!p.ok) return c.json({ error: p.error }, 400)
+  const r = saveExtras(c.req.param('id'), p.value)
+  return r === 'ok' ? c.body(null, 204) : c.json({ error: r }, r === 'missing' ? 404 : 410)
 })
 
 app.get('/share/basic', (c) => {

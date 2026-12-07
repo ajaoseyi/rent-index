@@ -4,11 +4,11 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { AREA_VERSION, areaById, areaBySlug, areasFor, type Area } from '../shared/areas.ts'
 import { DEFAULT_TYPE, OPTION_KEYS, typeById } from '../shared/options.ts'
 import { newReceipt } from '../shared/receipt.ts'
-import { cleanCampaign, safeNext, type ResultPayload, type Submission } from '../shared/submission.ts'
+import { cleanCampaign, safeNext, type Extras, type ResultPayload, type Submission } from '../shared/submission.ts'
 import { AreaPicker } from '../ui/area-picker.tsx'
 import { Icon, Logo, Mosaic, Note, TileCount, ZoneChip } from '../ui/kit.tsx'
 import { AgentBar, AgentSignIn, QrScreen, loadAgent, useAgent } from './agent.tsx'
-import { deviceToken, enqueue, lastShared, letIn, local, ping, queue, session, sharedBefore, submit, sync, uuid, type Queued, type Sent } from './device.ts'
+import { deviceToken, enqueue, lastShared, letIn, local, pending, ping, queue, session, sharedBefore, submit, sync, uuid, type Queued, type Sent } from './device.ts'
 import { liveMosaics } from './live-mosaic.ts'
 import { findArea, type Found } from './locate.ts'
 import { Receipt, ResultBody } from './result.tsx'
@@ -34,7 +34,8 @@ const EXTRA_TILES = ['laterite', 'adire', 'sky']
 
 const blank = (): Draft => ({ startedAt: Date.now(), period: 'year', years: 1, startYear: new Date().getFullYear() })
 
-interface Outcome { areaId: number; type: string; receipt: string; id: string; sent: Sent | null }
+/** The saved answer. While `extras` is true the person is still on the optional screens. */
+interface Outcome { areaId: number; type: string; receipt: string; id: string; sent: Sent | null; extras?: boolean }
 
 /** The first question still unanswered; nobody can land past it with the Back button or a reload. */
 function firstGap(d: Draft): Step {
@@ -48,7 +49,7 @@ function firstGap(d: Draft): Step {
 }
 const ORDER: Step[] = ['welcome', ...REQUIRED, ...EXTRA]
 
-function Header({ step, back }: { step: Step; back: () => void }) {
+function Header({ step, back }: { step: Step; back?: () => void }) {
   const extra = EXTRA.indexOf(step)
   const at = extra >= 0 ? extra : REQUIRED.indexOf(step)
   if (at < 0) return (
@@ -61,7 +62,7 @@ function Header({ step, back }: { step: Step; back: () => void }) {
   const tiles = extra >= 0 ? EXTRA_TILES : TILES
   return (
     <header class="top">
-      <button type="button" class="back" aria-label="Back" onClick={back}><Icon name="back" size={22} /></button>
+      {back ? <button type="button" class="back" aria-label="Back" onClick={back}><Icon name="back" size={22} /></button> : <span class="back" />}
       <div class="progress" role="progressbar" aria-valuemin={0} aria-valuemax={total} aria-valuenow={at + 1} aria-label="Progress">
         <div>{Array.from({ length: total }, (_, i) => <i key={i} style={i <= at ? { background: `var(--zone-${tiles[i]})` } : undefined} />)}</div>
         <span>{extra >= 0 ? 'Optional ' : ''}{at + 1} of {total}</span>
@@ -224,6 +225,7 @@ const OptionalStep = ({ next, skip }: { next: () => void; skip: () => void }) =>
   <>
     <main class="screen roomy">
       <Mosaic live class="mosaic-wide" cols={27} rows={15} seed={4} density={(_x, y) => 1 - y * y * 0.6} />
+      <p class="saved"><Icon name="check" size={18} />Your rent is saved.</p>
       <h1 tabIndex={-1}>Make your answer count more</h1>
       <p>Optional, about 1 minute. Three quick screens on power, your street and the building. They help explain why rents differ.</p>
     </main>
@@ -339,6 +341,8 @@ function App() {
   const allowed = (s: Step): Step => {
     const { draft: d, outcome: o } = state.current
     if (s === 'qr') return AGENT ? 'qr' : 'welcome'
+    // Saved: the required questions are closed; only the optional screens, then the result.
+    if (o?.extras) return s === 'optional' || EXTRA.includes(s) ? s : 'optional'
     if (o) return 'result'
     if (s === 'result') return firstGap(d) === 'building' ? 'optional' : firstGap(d)
     const gap = firstGap(d)
@@ -365,12 +369,12 @@ function App() {
 
   // Background sending: when the network returns, when the page is opened again, and every 30 seconds while something waits.
   const flush = async () => {
-    if (!queue().length) return
+    if (!pending()) return
     const done = await sync()
     const o = state.current.outcome
     const r = o && done.get(o.id)
     if (o && r) {
-      keep({ ...o, sent: r })
+      keep({ ...o, sent: r, receipt: r.state === 'sent' ? r.receipt : o.receipt })
       if (r.state === 'sent') remember(o)
     }
     if ([...done.values()].some((r) => r.state === 'waiting' && r.why === 'sign-in')) setSignedOut(true)
@@ -388,30 +392,56 @@ function App() {
     if (!AGENT) local.set('rdx.shared', { at: Date.now(), area: areaById(o.areaId)!.slug })
   }
 
-  const finish = async () => {
+  const business = () => typeById(state.current.draft.type!)!.kind === 'business'
+  /** Optional answers that apply to this type of place. */
+  const extrasOf = (d: Draft) => {
+    const skip = new Set<string>(business() ? ['units', 'age', 'gated'] : ['size', 'floor', 'mainRoad'])
+    return Object.fromEntries(OPTION_KEYS.filter((k) => d[k] && !skip.has(k)).map((k) => [k, d[k]]))
+  }
+
+  /** After the last required screen: the answer is queued and sent, with no further tap needed. */
+  const save = async () => {
+    if (state.current.outcome) return go('optional') // already saved, e.g. a double tap
     const d = state.current.draft
-    const business = typeById(d.type!)!.kind === 'business'
-    const skip = new Set<string>(business ? ['units', 'age', 'gated'] : ['size', 'floor', 'mainRoad'])
     const payload: Submission & { website?: string } = {
-      ...Object.fromEntries(OPTION_KEYS.filter((k) => d[k] && !skip.has(k)).map((k) => [k, d[k]])),
+      ...extrasOf(d),
       id: uuid(), receipt: newReceipt(), consent: true, use: d.use!, type: d.type!, areaId: d.areaId!, micro: d.micro ?? null, cell: d.cell ?? null,
       locationMethod: d.locationMethod!, areaVersion: d.areaVersion ?? AREA_VERSION, amount: d.amount!, period: d.period, years: d.years,
       startYear: d.startYear, startMonth: d.startMonth!, tenancy: d.tenancy, previousAnnual: d.tenancy === 'renewal' ? previousAnnual(d) : undefined,
-      floorArea: business ? d.floorArea : undefined, duration: Math.round((Date.now() - d.startedAt) / 1000),
+      floorArea: business() ? d.floorArea : undefined, duration: Math.round((Date.now() - d.startedAt) / 1000),
       device: AGENT ? undefined : deviceToken(), campaign, website: honeypot.current || undefined,
     }
     const item: Queued = { payload, agent: AGENT }
-    const o: Outcome = { areaId: d.areaId!, type: d.type!, receipt: payload.receipt, id: payload.id, sent: null }
+    const o: Outcome = { areaId: d.areaId!, type: d.type!, receipt: payload.receipt, id: payload.id, sent: null, extras: true }
     enqueue(item) // on the phone first, then the network
     if (!AGENT) letIn()
     keep(o)
-    session.remove('rdx.draft')
-    go('result')
+    go('optional')
     const sent = await submit(item)
     // The agent may already have moved on to the next person.
-    if (state.current.outcome?.id !== o.id) return
-    keep({ ...o, sent })
+    const now = state.current.outcome as Outcome | null // changed while waiting
+    if (now?.id !== o.id) return
+    keep({ ...now, sent, receipt: sent.state === 'sent' ? sent.receipt : now.receipt })
     if (sent.state === 'sent') { remember(o); if (AGENT) loadAgent() }
+  }
+
+  /** Each optional screen updates the saved answer as soon as it's answered. */
+  const sendExtras = () => {
+    const o = state.current.outcome
+    if (!o) return
+    const d = state.current.draft
+    const extras: Extras = { ...extrasOf(d), receipt: o.receipt, floorArea: business() ? d.floorArea : undefined }
+    enqueue({ kind: 'extras', id: o.id, extras })
+    flush()
+  }
+
+  const finish = () => {
+    const o = state.current.outcome
+    if (!o) return
+    if (Object.keys(extrasOf(state.current.draft)).length || state.current.draft.floorArea) sendExtras()
+    keep({ ...o, extras: false })
+    session.remove('rdx.draft')
+    go('result')
   }
   const restart = () => {
     keep(null)
@@ -426,11 +456,11 @@ function App() {
   if (!AGENT && !outcome && !again && lastShared()) return <Duplicate again={() => { setAgain(true); show('welcome') }} />
 
   const after = (s: Step) => () => go(ORDER[ORDER.indexOf(s) + 1])
-  const props = { d: draft, patch, next: after(step) }
+  const props = { d: draft, patch, next: EXTRA.includes(step) ? () => { sendExtras(); after(step)() } : after(step) }
   return (
     <>
       {AGENT && <AgentBar />}
-      <Header step={step} back={() => history.back()} />
+      <Header step={step} back={outcome?.extras && step === 'optional' ? undefined : () => history.back()} />
       {step === 'welcome' && (
         <Welcome d={draft} patch={patch} showQr={() => go('qr')} start={(hp) => {
           honeypot.current = hp
@@ -443,7 +473,7 @@ function App() {
       {step === 'location' && <LocationStep {...props} />}
       {step === 'type' && <TypeStep {...props} />}
       {step === 'rent' && <RentStep {...props} />}
-      {step === 'when' && <WhenStep {...props} />}
+      {step === 'when' && <WhenStep {...props} next={save} />}
       {step === 'optional' && <OptionalStep next={after('optional')} skip={finish} />}
       {step === 'power' && <PowerStep {...props} skip={finish} />}
       {step === 'street' && <StreetStep {...props} skip={finish} />}
