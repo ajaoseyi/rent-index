@@ -34,7 +34,7 @@ export function html(head: Head, entry: string, body: ComponentChildren, attrs: 
     <html lang="en-NG" {...attrs}>
       <head>
         <meta charset="utf-8" />
-        <meta name="viewport" content="width=device-width, initial-scale=1" />
+        <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1" />
         <title>{head.title}</title>
         {head.description && <meta name="description" content={head.description} />}
         {head.noindex ? <meta name="robots" content="noindex" /> : head.path && <link rel="canonical" href={config.siteUrl + head.path} />}

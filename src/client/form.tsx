@@ -4,11 +4,12 @@ import { useEffect, useMemo, useRef, useState } from 'preact/hooks'
 import { AREA_VERSION, areaById, areaBySlug, areasFor, type Area } from '../shared/areas.ts'
 import { DEFAULT_TYPE, OPTION_KEYS, typeById } from '../shared/options.ts'
 import { newReceipt } from '../shared/receipt.ts'
-import { cleanCampaign, type ResultPayload, type Submission } from '../shared/submission.ts'
+import { cleanCampaign, safeNext, type ResultPayload, type Submission } from '../shared/submission.ts'
 import { AreaPicker } from '../ui/area-picker.tsx'
 import { Check, Icon, Logo, Mosaic, Note, TileCount, ZoneChip } from '../ui/kit.tsx'
 import { AgentBar, AgentSignIn, QrScreen, loadAgent, useAgent } from './agent.tsx'
-import { deviceToken, enqueue, lastShared, local, ping, queue, session, submit, sync, uuid, type Queued, type Sent } from './device.ts'
+import { deviceToken, enqueue, lastShared, letIn, local, ping, queue, session, sharedBefore, submit, sync, uuid, type Queued, type Sent } from './device.ts'
+import { liveMosaics } from './live-mosaic.ts'
 import { findArea, type Found } from './locate.ts'
 import { Receipt, ResultBody } from './result.tsx'
 import { BuildingStep, Foot, PowerStep, RentStep, StreetStep, TypeStep, UseStep, WhenStep, areaName, previousAnnual, type Draft } from './steps.tsx'
@@ -17,6 +18,13 @@ const AGENT = location.pathname.startsWith('/agent')
 const params = new URLSearchParams(location.search)
 const campaign = cleanCampaign(params.get('c'))
 const presetArea = areaBySlug(params.get('area') ?? '')
+/** The index page that sent them here to answer first. */
+const NEXT = safeNext(params.get('next'))
+const skipToIndex = () => { letIn(); location.href = NEXT }
+if (!AGENT && sharedBefore()) {
+  letIn()
+  if (params.has('next')) location.replace(NEXT)
+}
 
 type Step = 'welcome' | 'use' | 'location' | 'type' | 'rent' | 'when' | 'optional' | 'power' | 'street' | 'building' | 'result' | 'qr'
 const REQUIRED: Step[] = ['use', 'location', 'type', 'rent', 'when', 'optional']
@@ -46,7 +54,7 @@ function Header({ step, back }: { step: Step; back: () => void }) {
   if (at < 0) return (
     <header class="top">
       <Logo />
-      {step === 'result' && !AGENT && <a class="done" href="/">Done</a>}
+      {step === 'result' && !AGENT && <a class="done" href={NEXT}>Done</a>}
     </header>
   )
   const total = extra >= 0 ? 3 : 6
@@ -67,6 +75,7 @@ const fade = (_x: number, y: number) => Math.max(0, 1.05 - y * 1.1)
 function Welcome({ d, patch, start, showQr }: { d: Draft; patch: (p: Partial<Draft>) => void; start: (honeypot: string) => void; showQr: () => void }) {
   const hp = useRef<HTMLInputElement>(null)
   const agent = useAgent()
+  const [noRent, setNoRent] = useState(false)
   return (
     <>
       <main class="screen roomy welcome">
@@ -77,7 +86,7 @@ function Welcome({ d, patch, start, showQr }: { d: Draft; patch: (p: Partial<Dra
             </Note>
             {!!agent?.areas.length && <p class="muted">Your areas: {agent.areas.map((s) => areaBySlug(s)?.short ?? s).join(', ')}</p>}
           </>
-        ) : <Mosaic class="mosaic-top" cols={25} rows={6} seed={11} density={fade} />}
+        ) : <Mosaic live class="mosaic-top" cols={25} rows={6} seed={11} density={fade} />}
         <h1 tabIndex={-1}>How much rent do you really pay?</h1>
         {!AGENT && (
           <>
@@ -87,13 +96,19 @@ function Welcome({ d, patch, start, showQr }: { d: Draft; patch: (p: Partial<Dra
             </ul>
           </>
         )}
-        <div class="consent">
+        {!noRent && <div class="consent">
           <input type="checkbox" id="consent" checked={!!d.consent} onChange={(e) => patch({ consent: e.currentTarget.checked })} />
           <span>
             <label for="consent">{AGENT ? 'Respondent agrees to share their rent anonymously.' : 'I agree to share my rent anonymously.'}</label>{' '}
             <a href="/privacy" target="_blank" rel="noopener">{AGENT ? 'Plain-language notice' : 'Read the plain-language notice'}</a>
           </span>
-        </div>
+        </div>}
+        {!AGENT && (
+          <div class="consent">
+            <input type="checkbox" id="no-rent" checked={noRent} onChange={(e) => setNoRent(e.currentTarget.checked)} />
+            <label for="no-rent">I don’t pay rent. I own my place, or live with family for free.</label>
+          </div>
+        )}
         {AGENT && (
           <button type="button" class="qr-card" onClick={showQr}>
             <span class="art"><Icon name="qr" size={24} /></span>
@@ -102,10 +117,17 @@ function Welcome({ d, patch, start, showQr }: { d: Draft; patch: (p: Partial<Dra
         )}
         <input ref={hp} class="hp" name="website" tabIndex={-1} autocomplete="off" aria-hidden="true" />
       </main>
-      <Foot>
-        <button type="button" class="btn" disabled={!d.consent} onClick={() => start(hp.current?.value ?? '')}>Start</button>
-        <small>{d.consent ? 'Takes about 2 minutes · English' : 'Tick the box to start'}</small>
-      </Foot>
+      {noRent ? (
+        <Foot>
+          <button type="button" class="btn" onClick={skipToIndex}>See what Lagos pays</button>
+          <small>You can still share a rent later.</small>
+        </Foot>
+      ) : (
+        <Foot>
+          <button type="button" class="btn" disabled={!d.consent} onClick={() => start(hp.current?.value ?? '')}>Start</button>
+          <small>{d.consent ? 'Takes about 2 minutes · English' : 'Tick the box to start'}</small>
+        </Foot>
+      )}
     </>
   )
 }
@@ -204,7 +226,7 @@ function LocationStep({ d, patch, next }: { d: Draft; patch: (p: Partial<Draft>)
 const OptionalStep = ({ next, skip }: { next: () => void; skip: () => void }) => (
   <>
     <main class="screen roomy">
-      <Mosaic class="mosaic-wide" cols={27} rows={15} seed={4} density={(_x, y) => 1 - y * y * 0.6} />
+      <Mosaic live class="mosaic-wide" cols={27} rows={15} seed={4} density={(_x, y) => 1 - y * y * 0.6} />
       <h1 tabIndex={-1}>Make your answer count more</h1>
       <p>Optional, about 1 minute. Three quick screens on power, your street and the building. They help explain why rents differ.</p>
     </main>
@@ -341,6 +363,7 @@ function App() {
     addEventListener('popstate', read)
     return () => removeEventListener('popstate', read)
   }, [])
+  useEffect(() => liveMosaics(), [step])
   useEffect(() => { if (step !== 'welcome') document.querySelector<HTMLElement>('h1')?.focus() }, [step, outcome?.sent?.state])
 
   // Background sending: when the network returns, when the page is opened again, and every 30 seconds while something waits.
@@ -383,6 +406,7 @@ function App() {
     const item: Queued = { payload, agent: AGENT }
     const o: Outcome = { areaId: d.areaId!, type: d.type!, receipt: payload.receipt, id: payload.id, sent: null }
     enqueue(item) // on the phone first, then the network
+    if (!AGENT) letIn()
     keep(o)
     session.remove('rdx.draft')
     go('result')

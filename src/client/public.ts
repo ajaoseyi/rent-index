@@ -1,8 +1,10 @@
 // Small extras for the public pages. Everything works as plain links without this file.
 import '../styles/public.css'
 import type { Area } from '../shared/areas.ts'
+import { liveMosaics } from './live-mosaic.ts'
 
 document.documentElement.classList.add('js')
+liveMosaics()
 const $ = <T extends Element>(s: string, root: ParentNode = document) => root.querySelector<T>(s)
 
 // ── Lookup dialogs ──────────────────────────────────────────────────────────

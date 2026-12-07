@@ -1,6 +1,6 @@
 // Everything the phone keeps: the answer in progress, the queue of unsent answers, the agent's details.
 import { newReceipt } from '../shared/receipt.ts'
-import type { ResultPayload, Submission } from '../shared/submission.ts'
+import { GATE_COOKIE, type ResultPayload, type Submission } from '../shared/submission.ts'
 
 // Storage can be blocked in some in-app browsers; fall back to memory so the form still works.
 const memory = new Map<string, string>()
@@ -51,6 +51,13 @@ export const lastShared = () => {
   const s = local.get<Shared>('rdx.shared')
   return s && Date.now() - s.at < 30 * 864e5 ? s : null
 }
+
+/** Opens the index pages on this phone. Set when an answer is queued (even offline) or someone says they don't pay rent. */
+export const letIn = () => {
+  document.cookie = `${GATE_COOKIE}=1; path=/; max-age=${365 * 86400}; samesite=lax${location.protocol === 'https:' ? '; secure' : ''}`
+}
+/** Shared before the gate existed: let them through without asking again. */
+export const sharedBefore = () => !!local.get<Shared>('rdx.shared')
 
 export interface AgentInfo { code: string; name: string; target: number; today: number; day: string; areas: string[] }
 

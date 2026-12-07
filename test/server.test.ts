@@ -22,6 +22,7 @@ const send = async (p: Parameters<typeof sample>[0] = {}) => {
   assert.equal(r.status, 200, await r.clone().text())
   return ((await r.json()) as { result: ResultPayload }).result
 }
+const IN = { headers: { cookie: 'rdx_in=1' } } // has answered, so the index pages open
 const status = (id: string) => get<{ status: string; flags: string }>('SELECT status, flags FROM submissions WHERE id = ?', id)!
 /** Distinct plausible rents, spread over time so they don't look like a burst. */
 const fill = async (n: number, p: Parameters<typeof sample>[0] = {}) => {
@@ -70,14 +71,14 @@ test('public page shows nothing below 10, and nothing before a release', async (
   await fill(9)
   run(`INSERT INTO releases (at, next_date, by) VALUES (?, '2030-01-01', 't')`, Date.now())
   assert.deepEqual([cell(yaba, 'mini-flat').figure, cell(yaba, 'mini-flat').live], [null, 9])
-  let page = await (await app.request('/lagos/yaba/mini-flat')).text()
+  let page = await (await app.request('/lagos/yaba/mini-flat', IN)).text()
   assert.match(page, /Not enough answers yet/)
   assert.doesNotMatch(page, /₦1,[5-9]/)
   await send({ amount: 1_950_000 })
   assert.equal(cell(yaba, 'mini-flat').figure, null) // arrived after the release
   run(`INSERT INTO releases (at, next_date, by) VALUES (?, '2030-01-01', 't')`, Date.now() + 1)
   assert.equal(cell(yaba, 'mini-flat').figure?.n, 10)
-  page = await (await app.request('/lagos/yaba/mini-flat')).text()
+  page = await (await app.request('/lagos/yaba/mini-flat', IN)).text()
   assert.match(page, /10 answers · /)
   assert.match(page, /Early figure/)
 })
@@ -226,6 +227,26 @@ test('admin: two-factor, roles, review, export, cross-site posts', async () => {
 test('public routes', async () => {
   for (const [p, s] of [['/', 200], ['/lagos/mini-flat', 200], ['/lagos/zone/ikeja-north/shop', 200], ['/lagos/yaba', 302], ['/lagos/computer-village/mini-flat', 302], ['/lagos/nowhere', 404],
     ['/lagos/yaba/castle', 404], ['/card/lagos/yaba/mini-flat.png', 200], ['/map', 200], ['/privacy', 200], ['/method', 200], ['/share', 200], ['/agent', 200], ['/healthz', 200]] as const) {
-    assert.equal((await app.request(p)).status, s, p)
+    assert.equal((await app.request(p, IN)).status, s, p)
   }
+})
+
+test('index pages ask for a rent first', async () => {
+  const r = await app.request('/lagos/yaba/mini-flat?x=1')
+  assert.equal(r.status, 302)
+  assert.equal(r.headers.get('location'), '/share?next=%2Flagos%2Fyaba%2Fmini-flat%3Fx%3D1')
+  assert.equal((await app.request('/')).headers.get('location'), '/share?next=%2F')
+  assert.equal((await app.request('/lagos/nowhere')).status, 404)
+  assert.equal((await app.request('/', { headers: { 'user-agent': 'WhatsApp/2.23' } })).status, 200) // link previews
+  for (const p of ['/privacy', '/method', '/share', '/card/lagos/yaba/mini-flat.png']) assert.equal((await app.request(p)).status, 200, p)
+  // "I don't pay rent" lets them in, and only to a page on this site
+  const skip = await app.request('/share/skip?next=%2Flagos%2Fyaba')
+  assert.equal(skip.headers.get('location'), '/lagos/yaba')
+  assert.match(skip.headers.get('set-cookie')!, /^rdx_in=1;/)
+  for (const bad of ['//evil.example', '/\\evil.example', 'https://evil.example']) {
+    assert.equal((await app.request(`/share/skip?next=${encodeURIComponent(bad)}`)).headers.get('location'), '/', bad)
+  }
+  // An answer through the simple form lets them in too
+  const v = { use: 'home', areaId: '20', type: 'mini-flat', amount: '1800000', per: 'year', startMonth: '1', startYear: String(new Date().getFullYear()), consent: '1', t0: String(Date.now() - 9e4), c: '' }
+  assert.match((await form('/share/basic', v)).headers.get('set-cookie')!, /^rdx_in=1;/)
 })

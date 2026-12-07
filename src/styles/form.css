@@ -64,7 +64,7 @@
 .words-line { font-size: 14px; color: var(--color-text-muted); min-height: 21px; }
 .error { display: flex; gap: 10px; align-items: flex-start; color: var(--color-error); font-size: 16px; line-height: 1.4; }
 .keypad { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
-.keypad button { height: 48px; border: 0; border-radius: 10px; background: var(--color-white); font-size: 20px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
+.keypad button { touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; height: 48px; border: 0; border-radius: 10px; background: var(--color-white); font-size: 20px; font-weight: 600; display: flex; align-items: center; justify-content: center; }
 .keypad button:active { background: var(--color-stone); }
 .field { display: flex; align-items: center; gap: 6px; height: 52px; padding: 0 14px; background: var(--color-white); border: 2px solid var(--color-line); border-radius: 12px; }
 .field:focus-within { border-color: var(--color-ink); outline: 3px solid var(--color-lagoon-deep); outline-offset: 2px; }

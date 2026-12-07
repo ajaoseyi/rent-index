@@ -40,6 +40,11 @@ const KEYS = new Set<string>([
 export const cleanCampaign = (s: unknown) =>
   typeof s === 'string' && /^[a-z0-9][a-z0-9-]{0,31}$/i.test(s) ? s.toLowerCase() : undefined
 
+/** Set once someone has shared their rent, or said they don't pay any; it opens the index pages. Holds no identifier. */
+export const GATE_COOKIE = 'rdx_in'
+/** Where to go after the form: only a path on this site, never another site. */
+export const safeNext = (s: unknown) => (typeof s === 'string' && /^\/(?![/\\])/.test(s) && s.length < 300 ? s : '/')
+
 export type Parsed = { ok: true; value: Submission } | { ok: false; error: string }
 
 /** Whitelist validation. Unknown keys are refused, so a latitude or longitude can never slip into storage. */

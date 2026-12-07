@@ -3,6 +3,7 @@ import { serveStatic } from '@hono/node-server/serve-static'
 import { Hono, type Context } from 'hono'
 import { bodyLimit } from 'hono/body-limit'
 import { compress } from 'hono/compress'
+import { getCookie, setCookie } from 'hono/cookie'
 import { csrf } from 'hono/csrf'
 import { HTTPException } from 'hono/http-exception'
 import { secureHeaders } from 'hono/secure-headers'
@@ -11,7 +12,7 @@ import { areaById, areaBySlug, zoneById } from '../shared/areas.ts'
 import { digits, checkRent, isImpossible, type Period } from '../shared/money.ts'
 import { DEFAULT_TYPE, typeById, type PropertyType } from '../shared/options.ts'
 import { newReceipt } from '../shared/receipt.ts'
-import { cleanCampaign, parseSubmission } from '../shared/submission.ts'
+import { GATE_COOKIE, cleanCampaign, parseSubmission, safeNext } from '../shared/submission.ts'
 import { Logo } from '../ui/kit.tsx'
 import { admin } from './admin.tsx'
 import { config } from './config.ts'
@@ -56,12 +57,27 @@ for (const f of ['/sw.js', '/icon.svg', '/app.webmanifest']) app.get(f, serveSta
 app.get('/robots.txt', (c) => c.text(config.demo ? 'User-agent: *\nDisallow: /\n' : 'User-agent: *\nDisallow: /admin\nDisallow: /agent\nDisallow: /api\n'))
 app.get('/healthz', (c) => c.json({ ok: !!get('SELECT 1') }))
 
+// ── Answer first ────────────────────────────────────────────────────────────
+// People see the index only after they've shared their rent or said they don't pay any. The cookie holds no
+// identifier, just "1". Link-preview bots and signed-in staff and agents go straight through.
+const BOT = /bot|crawl|spider|slurp|facebookexternalhit|whatsapp|telegram|preview|lighthouse/i
+const letIn = (c: Context) => setCookie(c, GATE_COOKIE, '1', { path: '/', sameSite: 'Lax', secure: config.siteUrl.startsWith('https'), maxAge: 365 * 86400 })
+const unlocked = (c: Context) => getCookie(c, GATE_COOKIE) === '1' || BOT.test(c.req.header('user-agent') ?? '') || !!currentUser(c)
+const gate = (c: Context) => {
+  const u = new URL(c.req.url)
+  return c.redirect(`/share?${new URLSearchParams({ next: u.pathname + u.search })}`)
+}
+app.get('/share/skip', (c) => {
+  letIn(c)
+  return c.redirect(safeNext(c.req.query('next')))
+})
+
 // ── Form ────────────────────────────────────────────────────────────────────
 const shell = (c: Context, agent: boolean) => {
   const area = areaBySlug(c.req.query('area') ?? '')
   const type = typeById(c.req.query('t') ?? '')
   c.header('Cache-Control', 'no-cache')
-  const basic = `/share/basic?${new URLSearchParams({ c: cleanCampaign(c.req.query('c')) ?? '', area: area?.slug ?? '' })}`
+  const basic = `/share/basic?${new URLSearchParams({ c: cleanCampaign(c.req.query('c')) ?? '', area: area?.slug ?? '', next: safeNext(c.req.query('next')) })}`
   return c.html(html({
     title: agent ? 'Agent | Rentdex' : 'How much rent do you really pay? | Rentdex', noindex: agent, path: '/share',
     description: 'See how your rent compares in 2 minutes. No name. No phone number. Your exact location never leaves your phone.',
@@ -104,7 +120,7 @@ app.post('/api/submissions', async (c) => {
 
 app.get('/share/basic', (c) => {
   count('start', cleanCampaign(c.req.query('c')))
-  return c.html(basicForm({ c: c.req.query('c') ?? '', area: c.req.query('area') ?? '' }))
+  return c.html(basicForm({ c: c.req.query('c') ?? '', area: c.req.query('area') ?? '', next: safeNext(c.req.query('next')) }))
 })
 app.post('/share/basic', async (c) => {
   const raw = await c.req.parseBody()
@@ -130,6 +146,7 @@ app.post('/share/basic', async (c) => {
   }
   if (tooMany(c)) return c.html(basicForm(v, 'Rentdex is busy right now. Please try again later.'), 429)
   const r = saveSubmission(p.value, 'basic')
+  if (r.ok) letIn(c)
   return r.ok ? c.html(basicResult(r.result, p.value.receipt, p.value.areaId, p.value.type)) : c.html(basicForm(v, 'Please try again.'), 409)
 })
 
@@ -184,8 +201,10 @@ function resolve(parts: string[]): { scope: Scope; type: PropertyType } | string
 const index = (c: Context, parts: string[]) => {
   const r = resolve(parts)
   if (r === null) return c.html(notFoundPage(), 404)
+  if (!unlocked(c)) return gate(c)
   if (typeof r === 'string') return c.redirect(r)
-  c.header('Cache-Control', 'public, max-age=60')
+  c.header('Cache-Control', 'private, max-age=60')
+  c.header('Vary', 'Cookie')
   return c.html(indexPage(r.scope, r.type))
 }
 app.get('/', (c) => index(c, []))

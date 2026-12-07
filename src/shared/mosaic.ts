@@ -1,5 +1,5 @@
 // "Many tiny pieces make one picture": the brand mosaic, drawn from a seed instead of shipping the art.
-const PLAY = ['lagoon', 'hibiscus', 'sky', 'palm', 'danfo', 'laterite', 'lilac', 'okra', 'adire']
+export const PLAY = ['lagoon', 'hibiscus', 'sky', 'palm', 'danfo', 'laterite', 'lilac', 'okra', 'adire']
 
 export interface MosaicOptions {
   cols: number
@@ -15,7 +15,7 @@ export interface MosaicOptions {
   base?: string
 }
 
-function rng(seed: number) {
+export function rng(seed: number) {
   let a = seed >>> 0
   return () => {
     a = (a + 0x6d2b79f5) | 0
@@ -27,19 +27,37 @@ function rng(seed: number) {
 
 const f = (n: number) => +n.toFixed(1)
 
-/** Returns the inner markup of an SVG of size cols × cell by rows × cell. */
-export function mosaic({ cols, rows, cell = 14.4, seed = 7, density = () => 0.9, skip = [], paint, base = 'ink' }: MosaicOptions): string {
+export interface Tile { i: number; j: number; keep: boolean; colour: string; shape: number }
+
+/** One random tile: 36% base colour, otherwise a zone colour, and one of 12 shapes (see the list in mosaic()). */
+export function pickTile(r: () => number, colours: string[], base: string) {
+  const colour = r() < 0.36 ? base : colours[Math.floor(r() * colours.length)]
+  return { colour, shape: Math.floor(r() * 12) }
+}
+
+/** Every cell of the grid, kept or not, in a fixed order so a seed always draws the same picture. */
+export function mosaicTiles({ cols, rows, seed = 7, density = () => 0.9, skip = [], base = 'ink' }: MosaicOptions): Tile[] {
   const r = rng(seed)
-  const toPaint = paint ?? ((n: string) => (n === 'ink' || n === 'paper' ? `var(--color-${n})` : `var(--zone-${n})`))
   const colours = PLAY.filter((c) => !skip.includes(c))
-  const paths: Record<string, string> = {}
-  const rings: Record<string, string> = {}
-  const R = cell * 0.357
+  const out: Tile[] = []
   for (let i = 0; i < cols; i++) {
     for (let j = 0; j < rows; j++) {
       const keep = r() < density((i + 0.5) / cols, (j + 0.5) / rows)
-      const colour = r() < 0.36 ? base : colours[Math.floor(r() * colours.length)]
-      const shape = Math.floor(r() * 12)
+      out.push({ i, j, keep, ...pickTile(r, colours, base) })
+    }
+  }
+  return out
+}
+
+/** Returns the inner markup of an SVG of size cols × cell by rows × cell. */
+export function mosaic(o: MosaicOptions): string {
+  const { cell = 14.4, paint } = o
+  const toPaint = paint ?? ((n: string) => (n === 'ink' || n === 'paper' ? `var(--color-${n})` : `var(--zone-${n})`))
+  const paths: Record<string, string> = {}
+  const rings: Record<string, string> = {}
+  const R = cell * 0.357
+  for (const { i, j, keep, colour, shape } of mosaicTiles(o)) {
+    {
       if (!keep) continue
       const x = i * cell + cell / 2, y = j * cell + cell / 2
       const l = f(x - R), t = f(y - R), e = f(x + R), b = f(y + R), d = f(R * 2), rad = f(R)

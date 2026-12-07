@@ -31,7 +31,7 @@ th { font-size: 12px; color: var(--color-text-muted); font-weight: 600; white-sp
 .f { display: flex; flex-wrap: wrap; gap: 12px; align-items: flex-end; }
 .f label { display: flex; flex-direction: column; gap: 4px; font-size: 14px; font-weight: 600; }
 .f input, .f select, .f textarea { min-height: 44px; border: 2px solid var(--color-stone-dark); border-radius: 10px; padding: 0 10px; background: var(--color-white); font-size: 16px; }
-.f textarea { width: min(640px, 80vw); min-height: 120px; padding: 10px; font-family: ui-monospace, monospace; font-size: 13px; }
+.f textarea { width: min(640px, 80vw); min-height: 120px; padding: 10px; font-family: ui-monospace, monospace; font-size: 16px; }
 .msg { background: var(--color-calm-bg); border-radius: 12px; padding: 14px 16px; }
 .msg code { font-size: 15px; overflow-wrap: anywhere; }
 .signin { max-width: 380px; margin: 8vh auto; padding: 0 20px; display: flex; flex-direction: column; gap: 20px; }

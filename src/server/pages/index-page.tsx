@@ -259,8 +259,8 @@ export function indexPage(scope: Scope, type: PropertyType) {
     <Site zone={zone} share={share}>
       <div class={zone ? 'hero' : 'hero band'} style={zone ? zoneStyle(zone) : undefined}>
         {zone ? (
-          <Mosaic cols={30} rows={17} seed={area?.id ?? 3} skip={[zone.colour]} base={zone.darkText ? 'ink' : 'paper'} density={(x, y) => (x < 0.3 ? x * 1.2 : 0.85) * (1 - y * 0.75)} />
-        ) : <Mosaic cols={134} rows={8} seed={3} density={() => 0.75} />}
+          <Mosaic live cols={30} rows={17} seed={area?.id ?? 3} skip={[zone.colour]} base={zone.darkText ? 'ink' : 'paper'} density={(x, y) => (x < 0.3 ? x * 1.2 : 0.85) * (1 - y * 0.75)} />
+        ) : <Mosaic live cols={134} rows={8} seed={3} density={() => 0.75} />}
         <div class="wrap">
           {zone ? (
             <nav aria-label="Breadcrumb"><a href={`/lagos/${type.id}`}>Lagos</a>{area && <> / <a href={`/lagos/zone/${zone.id}/${type.id}`}>{zone.name}</a></>} / <span aria-current="page">{name}</span></nav>
@@ -279,7 +279,7 @@ export function indexPage(scope: Scope, type: PropertyType) {
         <div class="lead-row">
           <AnswerCard scope={scope} type={type} c={c} q={q} ask={ask} share={share} />
           <section class="contribute on-ink" aria-label="Contribute">
-            <Mosaic cols={16} rows={6} seed={21} skip={['adire']} base="paper" density={(x, y) => x * y * 1.2} />
+            <Mosaic live cols={16} rows={6} seed={21} skip={['adire']} base="paper" density={(x, y) => x * y * 1.2} />
             <h2>Rent in {name}? Add yours in 2 minutes.</h2>
             <p>Anonymous. No name, no phone number.</p>
             <a class="btn danfo" href={share}>Share your rent<Icon name="arrow" size={18} /></a>

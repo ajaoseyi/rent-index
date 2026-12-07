@@ -2,7 +2,7 @@
 import type { ComponentChildren } from 'preact'
 import { TIERS, type Area, type Zone } from '../shared/areas.ts'
 import { GLYPHS, MARK } from '../shared/glyphs.gen.ts'
-import { mosaic, type MosaicOptions } from '../shared/mosaic.ts'
+import { mosaic, mosaicTiles, type MosaicOptions } from '../shared/mosaic.ts'
 import { MIN_ANSWERS, typeById } from '../shared/options.ts'
 
 const raw = (html: string) => ({ __html: html })
@@ -55,10 +55,26 @@ export const Check = ({ size = 20 }: { size?: number }) => (
   </svg>
 )
 
-export function Mosaic({ class: cls, ...o }: MosaicOptions & { class?: string }) {
+/**
+ * The brand mosaic. With `live` it is a box holding the same static SVG plus the recipe
+ * (grid, seed, colours, which cells hold a tile), and `src/client/live-mosaic.ts` swaps the
+ * picture for tiles that morph and recolour. Without JavaScript or with reduced motion it stays still.
+ * Leave `live` off where it can never move: print and PNG cards.
+ */
+export function Mosaic({ class: cls, live, ...o }: MosaicOptions & { class?: string; live?: boolean }) {
   const c = o.cell ?? 14.4
   const w = Math.round(o.cols * c), h = Math.round(o.rows * c)
-  return <svg class={cls} width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" dangerouslySetInnerHTML={raw(mosaic(o))} />
+  if (!live) return <svg class={cls} width={w} height={h} viewBox={`0 0 ${w} ${h}`} aria-hidden="true" dangerouslySetInnerHTML={raw(mosaic(o))} />
+  let keep = ''
+  const tiles = mosaicTiles(o)
+  for (let k = 0; k < tiles.length; k += 4) {
+    keep += (+tiles[k].keep * 8 + +!!tiles[k + 1]?.keep * 4 + +!!tiles[k + 2]?.keep * 2 + +!!tiles[k + 3]?.keep).toString(16)
+  }
+  return (
+    <div class={cls ? `mosaic ${cls}` : 'mosaic'} aria-hidden="true" style={{ '--w': `${w}px`, aspectRatio: `${o.cols} / ${o.rows}` }}
+      data-grid={`${o.cols} ${o.rows} ${o.seed ?? 7}`} data-base={o.base ?? 'ink'} data-skip={o.skip?.join(' ') || undefined} data-keep={keep}
+      dangerouslySetInnerHTML={raw(`<svg viewBox="0 0 ${w} ${h}">${mosaic(o)}</svg>`)} />
+  )
 }
 
 export const zoneStyle = (z: Zone) => ({ background: `var(--zone-${z.colour})`, color: z.darkText ? 'var(--color-ink)' : 'var(--color-paper)' })

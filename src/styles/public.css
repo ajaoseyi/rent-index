@@ -16,7 +16,7 @@
 .wide-nav { display: none; }
 
 .hero { position: relative; overflow: hidden; padding: 24px 0 56px; }
-.hero > svg { position: absolute; right: -20px; top: 0; max-width: 44%; height: auto; }
+.hero > .mosaic { position: absolute; right: -20px; top: 0; max-width: 44%; height: auto; }
 .hero .wrap { position: relative; display: flex; flex-direction: column; gap: 16px; }
 .hero nav { font-size: 14px; }
 .hero nav a { color: inherit; display: inline-block; padding: 6px 0; }
@@ -30,7 +30,7 @@
 
 .stack { display: flex; flex-direction: column; gap: 40px; padding-bottom: 56px; }
 .hero.band { padding-bottom: 136px; }
-.hero.band > svg { top: auto; bottom: 0; left: 0; right: auto; max-width: none; }
+.hero.band > .mosaic { top: auto; bottom: 0; left: 0; right: auto; max-width: none; }
 .band + main .lead-row { margin-top: -58px; }
 .lead-row { display: flex; flex-direction: column; gap: 12px; margin-top: -36px; position: relative; }
 .answer { background: var(--color-white); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 20px; box-shadow: 0 1px 0 rgb(20 19 16 / 0.08); }
@@ -56,7 +56,7 @@
 .zone-figure strong { font-size: 13px; }
 .zone-figure .mid { font-size: 40px; font-weight: 700; letter-spacing: -0.04em; line-height: 1.1; }
 .contribute { position: relative; overflow: hidden; background: var(--color-ink); color: var(--color-paper); border-radius: 16px; padding: 20px; display: flex; flex-direction: column; gap: 14px; }
-.contribute > svg { position: absolute; right: -10px; bottom: -14px; }
+.contribute > .mosaic { position: absolute; right: -10px; bottom: -14px; }
 .contribute h2 { font-size: 24px; letter-spacing: -0.02em; position: relative; }
 .contribute p { color: var(--color-on-ink); position: relative; }
 .contribute .btn { width: auto; align-self: flex-start; min-height: 52px; font-size: 16px; position: relative; }
@@ -167,7 +167,7 @@ dialog::backdrop { background: rgb(20 19 16 / 0.5); }
   .site-head .right { gap: 24px; }
   .head-btn { min-height: 48px; padding: 0 20px; font-size: 16px; }
   .hero { padding: 48px 0 76px; }
-  .hero > svg { right: 0; max-width: none; }
+  .hero > .mosaic { right: 0; max-width: none; }
   .stack { gap: 64px; padding-bottom: 72px; }
   .lead-row { flex-direction: row; gap: 20px; align-items: flex-start; }
   .lead-row > .answer { flex: 1 1 0; padding: 32px; min-width: 0; }
@@ -181,5 +181,5 @@ dialog::backdrop { background: rgb(20 19 16 / 0.5); }
   .zone-list.open section { break-inside: avoid; }
 }
 @media (max-width: 959px) {
-  .contribute > svg { display: none; }
+  .contribute > .mosaic { display: none; }
 }

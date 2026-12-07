@@ -103,6 +103,7 @@ export function basicForm(v: Record<string, string>, error?: string) {
       <form method="post" action="/share/basic">
         <input type="hidden" name="t0" value={v.t0 ?? String(Date.now())} />
         <input type="hidden" name="c" value={v.c ?? ''} />
+        <input type="hidden" name="next" value={v.next ?? '/'} />
         <label>Home or business?{opts([['home', 'Home'], ['business', 'Business'], ['both', 'Both']], 'use')}</label>
         <label>Your area
           <select name="areaId" required>
@@ -125,6 +126,7 @@ export function basicForm(v: Record<string, string>, error?: string) {
         <div style={{ position: 'absolute', left: '-9999px' }} aria-hidden="true"><input name="website" tabIndex={-1} autocomplete="off" /></div>
         <button class="btn">See my result</button>
       </form>
+      <p>Don’t pay rent? You own your place, or live with family. <a href={`/share/skip?${new URLSearchParams({ next: v.next || '/' })}`}>See what Lagos pays</a></p>
     </>
   ), true)
 }

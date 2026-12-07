@@ -114,7 +114,11 @@ export function RentStep({ d, patch, next }: StepProps) {
   const area = areaById(d.areaId!)!
   const type = typeById(d.type!)!
   const change = (p: Partial<Draft>) => { setVerdict(null); patch(p) }
-  const set = (s: string) => change({ amount: Number(digits(s)) || undefined })
+  // Taps can land faster than Preact re-renders, so keypad presses build on this ref, not on the last-rendered d.amount
+  const amt = useRef(d.amount)
+  amt.current = d.amount
+  const set = (s: string) => { const a = Number(digits(s)) || undefined; amt.current = a; change({ amount: a }) }
+  const press = (k: string) => { const cur = String(amt.current ?? ''); set(k === 'del' ? cur.slice(0, -1) : cur + k) }
   const rent = { amount: d.amount ?? 0, period: d.period, years: d.years }
   const keyOf = (p: Period) => `${rent.amount}/${p}/${d.years}/${d.type}/${d.areaId}`
 
@@ -175,7 +179,7 @@ export function RentStep({ d, patch, next }: StepProps) {
         )}
         <div class="keypad">
           {KEYS.map((k) => (
-            <button type="button" key={k} aria-label={k === 'del' ? 'Delete' : k} onClick={() => set(k === 'del' ? String(d.amount ?? '').slice(0, -1) : `${d.amount ?? ''}${k}`)}>
+            <button type="button" key={k} aria-label={k === 'del' ? 'Delete' : k} onClick={() => press(k)}>
               {k === 'del' ? <Icon name="delete" size={24} /> : k}
             </button>
           ))}
