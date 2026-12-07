@@ -70,6 +70,6 @@ export const OPTION_KEYS = Object.keys(OPTIONS) as OptionKey[]
 export const sizeBandFor = (m2: number) => (m2 < 10 ? '<10' : m2 <= 30 ? '10-30' : m2 <= 100 ? '30-100' : '100+')
 
 /** Nothing is published below this. Change it only with a new method version. */
-export const MIN_ANSWERS = 10
-export const RELIABLE_ANSWERS = 30
+export const MIN_ANSWERS = 5
+export const RELIABLE_ANSWERS = 20
 export const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec']

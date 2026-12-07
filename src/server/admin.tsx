@@ -5,6 +5,8 @@ import type { ComponentChildren } from 'preact'
 import { AREAS, areaById, areaBySlug } from '../shared/areas.ts'
 import { commas, digits, naira, periodLabel } from '../shared/money.ts'
 import { MIN_ANSWERS, MONTHS, OPTIONS, OPTION_KEYS, typeById } from '../shared/options.ts'
+/** An area-type counts as "nearly there" from 60% of the publication threshold. */
+const NEARLY = Math.ceil(MIN_ANSWERS * 0.6)
 import { cleanCampaign } from '../shared/submission.ts'
 import { Logo } from '../ui/kit.tsx'
 import { config } from './config.ts'
@@ -184,7 +186,7 @@ admin.get('/coverage', (c) => {
     for (const r of mine) types.set(r.type, [...(types.get(r.type) ?? []), r])
     return {
       a, n: mine.length, door: mine.filter((r) => r.source === 'agent').length, ready: [...types.values()].filter((v) => v.length >= MIN_ANSWERS).length,
-      close: [...types].filter(([, v]) => v.length >= 6 && v.length < MIN_ANSWERS).map(([t, v]) => `${typeById(t)!.label} ${v.length}`),
+      close: [...types].filter(([, v]) => v.length >= NEARLY && v.length < MIN_ANSWERS).map(([t, v]) => `${typeById(t)!.label} ${v.length}`),
       off: [...types].flatMap(([t, v]) => { const b = benchmark(v); return b?.diverges ? [`${typeById(t)!.label} ${Math.round(b.gap * 100)}%`] : [] }),
     }
   })
@@ -203,7 +205,7 @@ admin.get('/coverage', (c) => {
       </section>
       <section class="box scroll">
         <table>
-          <thead><tr><th>Area</th><th>Zone</th><th class="r">Valid</th><th class="r">Door to door</th><th class="r">Types at {MIN_ANSWERS}+</th><th>Nearly there (6–9)</th><th>Online vs door-to-door gap over 25%</th></tr></thead>
+          <thead><tr><th>Area</th><th>Zone</th><th class="r">Valid</th><th class="r">Door to door</th><th class="r">Types at {MIN_ANSWERS}+</th><th>Nearly there ({NEARLY}–{MIN_ANSWERS - 1})</th><th>Online vs door-to-door gap over 25%</th></tr></thead>
           <tbody>{by.sort((x, y) => y.n - x.n).map((b) => <tr key={b.a.id}><td>{b.a.name}</td><td>{b.a.zone.name}</td><td class="r">{b.n}</td><td class="r">{b.door}</td><td class="r">{b.ready}</td><td>{b.close.join(', ')}</td><td>{b.off.join(', ')}</td></tr>)}</tbody>
         </table>
       </section>

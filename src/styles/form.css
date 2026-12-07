@@ -19,8 +19,6 @@
 .card { background: var(--color-white); border-radius: 16px; padding: 18px; display: flex; flex-direction: column; gap: 12px; }
 .mosaic-top { display: block; width: calc(100% + 36px); height: auto; margin: -8px -18px 0; }
 .mosaic-wide { display: block; width: calc(100% + 48px); height: auto; margin: 0 -24px; }
-.promise { list-style: none; }
-.promise li { display: flex; gap: 12px; align-items: center; }
 .consent { display: flex; gap: 12px; align-items: flex-start; color: var(--color-text-body); line-height: 1.4; min-height: 44px; }
 .consent input { width: 24px; height: 24px; accent-color: var(--color-ink); margin: 0; flex: none; }
 .hp { position: absolute; left: -9999px; }

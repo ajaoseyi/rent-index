@@ -84,7 +84,7 @@ export const ZoneDot = ({ zone }: { zone: Zone }) => <span class="zone-dot" styl
 export const TierBadge = ({ area }: { area: Area }) =>
   area.tier ? <span class={`tier tier-${area.tier}`}>{TIERS[area.tier].label}</span> : <span class="tier tier-business">Business only</span>
 
-/** Outlined tiles count up to the 10-answer threshold; yours is Danfo. */
+/** Outlined tiles count up to the MIN_ANSWERS threshold; yours is Danfo. */
 export function TileCount({ n, type, you, size = 26 }: { n: number; type: string; you?: boolean; size?: number }) {
   return (
     <div class="tile-count" role="img" aria-label={`${n} of ${MIN_ANSWERS} answers`}>

@@ -40,6 +40,7 @@ button, input, select { font: inherit; color: inherit; letter-spacing: inherit; 
 input, select, textarea { font-size: max(16px, 1em); }
 button { cursor: pointer; }
 a { color: var(--color-lagoon-deep); }
+.consent a, .agree a { color: var(--color-ink); }
 [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid var(--color-lagoon-deep); outline-offset: 2px; }
 .on-ink :focus-visible, .on-ink:focus-visible { outline-color: var(--color-danfo); }

@@ -12,6 +12,7 @@ const { all, db, get, purge, run } = await import('../src/server/db.ts')
 const { hashPassword, newTotpSecret, totp } = await import('../src/server/security.ts')
 const { cell, drivers, invalidate, quantile, renewalRise, trend } = await import('../src/server/stats.ts')
 const { areaBySlug } = await import('../src/shared/areas.ts')
+const { MIN_ANSWERS: M } = await import('../src/shared/options.ts')
 
 const post = (path: string, body: unknown, headers: Record<string, string> = {}) =>
   app.request(path, { method: 'POST', headers: { 'content-type': 'application/json', ...headers }, body: JSON.stringify(body) })
@@ -48,38 +49,38 @@ test('quantiles', () => {
   assert.equal(quantile([[10, 1], [20, 3], [30, 1], [40, 1], [50, 1]], 0.5), 20)
 })
 
-test('result: first, thin, then comparison at 10', async () => {
+test('result: first, thin, then comparison at the threshold', async () => {
   let r = await send({ amount: 1_000_000 })
   assert.deepEqual([r.n, r.comparison], [1, null])
-  await fill(8)
+  await fill(M - 2)
   r = await send({ amount: 2_000_000, startMonth: 1, micro: 'Yaba', type: 'self-contain' })
   assert.equal(r.n, 1) // another type starts its own count
   r = await send({ amount: 1_200_000 })
-  assert.equal(r.n, 10)
+  assert.equal(r.n, M)
   assert.ok(r.comparison)
-  assert.equal(r.comparison.bins.reduce((a, b) => a + b), 10)
+  assert.equal(r.comparison.bins.reduce((a, b) => a + b), M)
   assert.ok(r.comparison.payLessThan > r.comparison.payMoreThan)
 })
 
 test('an answer waiting for review cannot unlock the comparison', async () => {
-  await fill(9)
+  await fill(M - 1)
   const r = await send({ amount: 25_000_000 })
-  assert.deepEqual([r.n, r.comparison], [9, null])
+  assert.deepEqual([r.n, r.comparison], [M - 1, null])
 })
 
-test('public page shows nothing below 10, and nothing before a release', async () => {
-  await fill(9)
+test('public page shows nothing below the threshold, and nothing before a release', async () => {
+  await fill(M - 1)
   run(`INSERT INTO releases (at, next_date, by) VALUES (?, '2030-01-01', 't')`, Date.now())
-  assert.deepEqual([cell(yaba, 'mini-flat').figure, cell(yaba, 'mini-flat').live], [null, 9])
+  assert.deepEqual([cell(yaba, 'mini-flat').figure, cell(yaba, 'mini-flat').live], [null, M - 1])
   let page = await (await app.request('/lagos/yaba/mini-flat', IN)).text()
   assert.match(page, /Not enough answers yet/)
   assert.doesNotMatch(page, /₦1,[5-9]/)
   await send({ amount: 1_950_000 })
   assert.equal(cell(yaba, 'mini-flat').figure, null) // arrived after the release
   run(`INSERT INTO releases (at, next_date, by) VALUES (?, '2030-01-01', 't')`, Date.now() + 1)
-  assert.equal(cell(yaba, 'mini-flat').figure?.n, 10)
+  assert.equal(cell(yaba, 'mini-flat').figure?.n, M)
   page = await (await app.request('/lagos/yaba/mini-flat', IN)).text()
-  assert.match(page, /10 answers · /)
+  assert.match(page, new RegExp(`${M} answers · `))
   assert.match(page, /Early figure/)
 })
 

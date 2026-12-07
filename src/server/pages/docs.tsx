@@ -122,8 +122,8 @@ export function basicForm(v: Record<string, string>, error?: string) {
         <label>Month this rent started{opts(MONTHS.map((m, i) => [i + 1, m] as const), 'startMonth')}</label>
         <label>Year this rent started{opts(Array.from({ length: 40 }, (_, i) => [year - i, year - i] as const), 'startYear')}</label>
         {LABELS.map(([k, label]) => <label key={k}><span>{label} <span class="muted" style={{ fontWeight: 400 }}>(optional)</span></span>{opts(OPTIONS[k], k, 'Skip')}</label>)}
-        <label class="row"><input type="checkbox" name="consent" value="1" required /><span>I agree to share my rent anonymously. <a href="/privacy">Read the plain-language notice</a></span></label>
         <div style={{ position: 'absolute', left: '-9999px' }} aria-hidden="true"><input name="website" tabIndex={-1} autocomplete="off" /></div>
+        <label class="row agree"><input type="checkbox" name="consent" value="1" required /><span>I agree to share my rent <b>anonymously</b>. <a href="/privacy">Read the plain-language notice</a></span></label>
         <button class="btn">See my result</button>
       </form>
       <p>Don’t pay rent? You own your place, or live with family. <a href={`/share/skip?${new URLSearchParams({ next: v.next || '/' })}`}>See what Lagos pays</a></p>

@@ -6,7 +6,7 @@ import { DEFAULT_TYPE, OPTION_KEYS, typeById } from '../shared/options.ts'
 import { newReceipt } from '../shared/receipt.ts'
 import { cleanCampaign, safeNext, type ResultPayload, type Submission } from '../shared/submission.ts'
 import { AreaPicker } from '../ui/area-picker.tsx'
-import { Check, Icon, Logo, Mosaic, Note, TileCount, ZoneChip } from '../ui/kit.tsx'
+import { Icon, Logo, Mosaic, Note, TileCount, ZoneChip } from '../ui/kit.tsx'
 import { AgentBar, AgentSignIn, QrScreen, loadAgent, useAgent } from './agent.tsx'
 import { deviceToken, enqueue, lastShared, letIn, local, ping, queue, session, sharedBefore, submit, sync, uuid, type Queued, type Sent } from './device.ts'
 import { liveMosaics } from './live-mosaic.ts'
@@ -91,15 +91,12 @@ function Welcome({ d, patch, start, showQr }: { d: Draft; patch: (p: Partial<Dra
         {!AGENT && (
           <>
             <p class="lead">See how your rent compares in <b>2 minutes</b>.</p>
-            <ul class="card promise">
-              {['No name.', 'No phone number.', 'Your exact location never leaves your phone.'].map((t) => <li key={t}><Check />{t}</li>)}
-            </ul>
           </>
         )}
         {!noRent && <div class="consent">
           <input type="checkbox" id="consent" checked={!!d.consent} onChange={(e) => patch({ consent: e.currentTarget.checked })} />
           <span>
-            <label for="consent">{AGENT ? 'Respondent agrees to share their rent anonymously.' : 'I agree to share my rent anonymously.'}</label>{' '}
+            <label for="consent">{AGENT ? 'Respondent agrees' : 'I agree'} to share {AGENT ? 'their' : 'my'} rent <b>anonymously</b>.</label>{' '}
             <a href="/privacy" target="_blank" rel="noopener">{AGENT ? 'Plain-language notice' : 'Read the plain-language notice'}</a>
           </span>
         </div>}

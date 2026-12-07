@@ -53,7 +53,7 @@ function AnswerCard({ scope, type, c, q, ask, share }: { scope: Scope; type: Pro
         <h2>{ready ? 'First figure on its way' : 'Not enough answers yet'}</h2>
         <TileCount n={Math.min(c.live, MIN_ANSWERS)} type={type.id} you={!ready && c.live > 0} />
         {ready ? <p><b>{c.live} answers</b> are in for {name}. The figure comes with our next update.</p> : (
-          <p><b>{c.live} of {MIN_ANSWERS}</b> answers for {name}. {z ? 'Until we reach 10, here’s the zone figure.' : 'We publish nothing until we reach 10.'}</p>
+          <p><b>{c.live} of {MIN_ANSWERS}</b> answers for {name}. {z ? `Until we reach ${MIN_ANSWERS}, here’s the zone figure.` : `We publish nothing until we reach ${MIN_ANSWERS}.`}</p>
         )}
         {z && zone && (
           <div class="zone-figure">
@@ -296,7 +296,7 @@ export function indexPage(scope: Scope, type: PropertyType) {
         )}
         {scope.kind !== 'lagos' && (
           <section class="sec" id="types">
-            <header><h2>Every type of {type.kind === 'home' ? 'place' : 'business space'} in {name}</h2><p>Dot = median. Line = middle half of renters. Grey = fewer than 10 answers, not published.</p></header>
+            <header><h2>Every type of {type.kind === 'home' ? 'place' : 'business space'} in {name}</h2><p>Dot = median. Line = middle half of renters. Grey = fewer than {MIN_ANSWERS} answers, not published.</p></header>
             <Ranges rows={typeRows()} />
           </section>
         )}
@@ -337,7 +337,7 @@ export function indexPage(scope: Scope, type: PropertyType) {
         <section class="sec">
           <header><h2>How we make these numbers</h2></header>
           <div class="how">
-            <div><h3>10 answers minimum</h3><p>No figure is published for an area and type with fewer than 10 valid answers.</p></div>
+            <div><h3>{MIN_ANSWERS} answers minimum</h3><p>No figure is published for an area and type with fewer than {MIN_ANSWERS} valid answers.</p></div>
             <div><h3>Paid, not asked</h3><p>Every number comes from tenants telling us what they actually pay, checked for fraud and duplicates.</p></div>
             <div><h3>Private by design</h3><p>No names, phones or addresses. Exact locations never leave the phone.</p></div>
             <div><h3>Updated quarterly</h3><p>{rel ? `Last update: ${longDate(rel.at)}. Next: ${longDate(rel.next_date)}.` : 'The first figures come out at the end of the pilot.'}</p></div>
