@@ -62,10 +62,13 @@ export const UseStep = ({ d, patch, next }: StepProps) => (
       {USES.map(([id, label, sub, glyph, colour]) => (
         <button type="button" key={id} class="use-card" aria-pressed={d.use === id}
           onClick={() => {
-            if (d.use === id) return
-            const type = d.type && (id === 'both' || typeById(d.type)!.kind === id) ? d.type : undefined
-            const area = d.areaId && areaById(d.areaId)
-            patch({ use: id, type, ...(area && area.use === 'Business' && id !== 'business' ? { areaId: undefined } : {}) })
+            // One tap answers and moves on: no Continue button on this screen.
+            if (d.use !== id) {
+              const type = d.type && (id === 'both' || typeById(d.type)!.kind === id) ? d.type : undefined
+              const area = d.areaId && areaById(d.areaId)
+              patch({ use: id, type, ...(area && area.use === 'Business' && id !== 'business' ? { areaId: undefined } : {}) })
+            }
+            next()
           }}>
           <span class="art" style={{ background: `var(--zone-${colour})` }}><Glyph id={glyph} size={44} /></span>
           <span class="words">{label}<small>{sub}</small></span>
@@ -73,16 +76,16 @@ export const UseStep = ({ d, patch, next }: StepProps) => (
         </button>
       ))}
     </main>
-    <Foot><button type="button" class="btn" disabled={!d.use} onClick={next}>Continue</button></Foot>
   </>
 )
 
 // ── 4 · Type ────────────────────────────────────────────────────────────────
-export function TypeStep({ d, patch, next }: StepProps) {
+export function TypeStep({ d, patch, next, area, changeArea }: StepProps & { area?: Area; changeArea?: () => void }) {
   const grid = (kind: 'home' | 'business') => (
     <div class="grid2">
       {PROPERTY_TYPES.filter((t) => t.kind === kind).map((t) => (
-        <button type="button" key={t.id} class="type-card" aria-pressed={d.type === t.id} onClick={() => patch({ type: t.id })}>
+        // One tap answers and moves on: no Continue button on this screen.
+        <button type="button" key={t.id} class="type-card" aria-pressed={d.type === t.id} onClick={() => { patch({ type: t.id }); next() }}>
           <Glyph id={t.id} /><span>{t.label}</span>
         </button>
       ))}
@@ -92,6 +95,9 @@ export function TypeStep({ d, patch, next }: StepProps) {
     <>
       <main class="screen">
         <h1 tabIndex={-1}>{d.use === 'business' ? 'What kind of business space?' : 'What kind of place is it?'}</h1>
+        {area && changeArea && (
+          <p class="area-line"><span class="muted">In <b>{area.name}</b>.</span> <button type="button" class="linkish" onClick={changeArea}>Change area</button></p>
+        )}
         {d.use === 'both' ? (
           <>
             <p class="muted">Pick what it mostly is.</p>
@@ -100,7 +106,6 @@ export function TypeStep({ d, patch, next }: StepProps) {
           </>
         ) : grid(d.use!)}
       </main>
-      <Foot><button type="button" class="btn" disabled={!d.type} onClick={next}>Continue</button></Foot>
     </>
   )
 }

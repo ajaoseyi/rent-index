@@ -37,6 +37,8 @@ export const config = {
   burstArea: Number(env.BURST_AREA ?? 20),
   burstCampaign: Number(env.BURST_CAMPAIGN ?? 60),
   burstMinutes: 10,
+  /** Flag a second answer from the same phone within 30 days. `npm run dev` turns it off for testing. */
+  repeatCheck: !process.argv.includes('--dev'),
   qualityThreshold: 50,
   /** A published figure covers rents that started in the last this-many months. */
   windowMonths: 24,

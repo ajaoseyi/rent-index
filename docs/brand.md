@@ -87,7 +87,7 @@ Every answer has a glyph. The SVGs are in `assets/glyphs/home/` and `assets/glyp
 - **Shape family** tells you the kind of space: round = home, square = business, half round and half square = both.
 - **Form** gets fuller as the place gets bigger. Single room is a dot, a 3-bed flat is three quarters of a circle, and a duplex is two stacked domes.
 - **Colour** is the price tier in data views, and the zone colour in brand moments.
-- **Outline only** means not enough answers yet (fewer than 10).
+- **Outline only** means not enough answers yet (fewer than 5).
 - **Danfo** marks the person's own tile in results.
 
 ## Voice

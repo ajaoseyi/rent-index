@@ -140,8 +140,8 @@ const GridArt = () => (
   </svg>
 )
 
-function LocationStep({ d, patch, next }: { d: Draft; patch: (p: Partial<Draft>) => void; next: () => void }) {
-  const [view, setView] = useState<'ask' | 'finding' | 'confirm' | 'pick'>(d.areaId ? 'confirm' : 'ask')
+function LocationStep({ d, patch, next, picking }: { d: Draft; patch: (p: Partial<Draft>) => void; next: () => void; picking?: boolean }) {
+  const [view, setView] = useState<'ask' | 'finding' | 'confirm' | 'pick'>(picking ? 'pick' : d.areaId ? 'confirm' : 'ask')
   const [miss, setMiss] = useState<Extract<Found, { ok: false }>['why'] | null>(null)
   const pool = useMemo(() => areasFor(d.use!), [d.use])
   const area = d.areaId ? areaById(d.areaId) : undefined
@@ -324,12 +324,17 @@ function App() {
   const state = useRef({ draft, outcome })
   state.current = { draft, outcome }
 
-  const patch = (p: Partial<Draft>) => setDraft((d) => {
-    const next = { ...d, ...p }
+  // Updated at once, so a tap can answer and move on in the same handler.
+  const patch = (p: Partial<Draft>) => {
+    const next = { ...state.current.draft, ...p }
     state.current.draft = next
     session.set('rdx.draft', next)
-    return next
-  })
+    setDraft(next)
+  }
+  /** They came from an area page and kept that area: no need to ask where the place is. */
+  const fromAreaPage = (d: Draft) => !!presetArea && d.areaId === presetArea.id && d.locationMethod === 'manual'
+  /** "Change area" opens the area list straight away. */
+  const picking = useRef(false)
   const keep = (o: Outcome | null) => {
     setOutcome(o)
     state.current.outcome = o
@@ -365,6 +370,7 @@ function App() {
     return () => removeEventListener('popstate', read)
   }, [])
   useEffect(() => liveMosaics(), [step])
+  useEffect(() => { if (step !== 'location') picking.current = false }, [step])
   useEffect(() => { if (step !== 'welcome') document.querySelector<HTMLElement>('h1')?.focus() }, [step, outcome?.sent?.state])
 
   // Background sending: when the network returns, when the page is opened again, and every 30 seconds while something waits.
@@ -453,7 +459,8 @@ function App() {
   }
 
   if (AGENT && (!agent || signedOut)) return <><header class="top"><Logo /></header><AgentSignIn waiting={queue().length} done={() => { setSignedOut(false); flush() }} /></>
-  if (!AGENT && !outcome && !again && lastShared()) return <Duplicate again={() => { setAgain(true); show('welcome') }} />
+  // Skipped in development so you can keep testing the form from one browser.
+  if (!AGENT && !outcome && !again && !import.meta.env.DEV && lastShared()) return <Duplicate again={() => { setAgain(true); show('welcome') }} />
 
   const after = (s: Step) => () => go(ORDER[ORDER.indexOf(s) + 1])
   const props = { d: draft, patch, next: EXTRA.includes(step) ? () => { sendExtras(); after(step)() } : after(step) }
@@ -469,9 +476,12 @@ function App() {
           go('use')
         }} />
       )}
-      {step === 'use' && <UseStep {...props} />}
-      {step === 'location' && <LocationStep {...props} />}
-      {step === 'type' && <TypeStep {...props} />}
+      {step === 'use' && <UseStep {...props} next={() => go(fromAreaPage(state.current.draft) ? 'type' : 'location')} />}
+      {step === 'location' && <LocationStep {...props} picking={picking.current} />}
+      {step === 'type' && (
+        <TypeStep {...props} area={fromAreaPage(draft) ? presetArea : undefined}
+          changeArea={() => { picking.current = true; go('location') }} />
+      )}
       {step === 'rent' && <RentStep {...props} />}
       {step === 'when' && <WhenStep {...props} next={save} />}
       {step === 'optional' && <OptionalStep next={after('optional')} skip={finish} />}

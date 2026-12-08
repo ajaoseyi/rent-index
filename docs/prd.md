@@ -166,7 +166,7 @@ Collect at the finest level, publish at the coarsest level that has enough data.
 
 6. **Business hubs.** Big markets and trading districts (Computer Village, Alaba, Trade Fair, Balogun, Idumota) are business-only areas, never merged with homes nearby. 
 
-**Merge them when all of these hold:** they are adjacent, on the same corridor, with the same kind of housing, and medians are within 15%. Thin areas also merge automatically: an area with fewer than 10 valid submissions in a quarter rolls up into its zone for that quarter. 
+**Merge them when all of these hold:** they are adjacent, on the same corridor, with the same kind of housing, and medians are within 15%. Thin areas also merge automatically: an area with fewer than 5 valid submissions in a quarter rolls up into its zone for that quarter. 
 
 #### **Letting the data decide (after the pilot)** 
 
@@ -193,7 +193,7 @@ The NDPR no longer applies. The GAID was issued in March 2025 and took effect on
 
 - **Network data.** IP addresses are used only in memory for rate limiting and never written to the database. Server logs keep IPs for at most 7 days, then delete them. 
 
-- **Publication threshold.** Never publish a figure for an area and property type with fewer than 10 valid submissions. Raw submissions are never published. 
+- **Publication threshold.** Never publish a figure for an area and property type with fewer than 5 valid submissions. Raw submissions are never published. 
 
 - **Customer data.** Licensed datasets are aggregated or include only grid cell, never anything finer. The contract bans attempts to re-identify respondents. 
 
@@ -215,7 +215,7 @@ Without identities, quality comes from layered checks, plus the door-to-door sam
 |At entry|Bot protection: invisible challenge<br>(for example Cloudflare Turnstile),<br>honeypot field|Block|
 |Duplicates|Repeat submissions from the same<br>device, using a random token kept in<br>local storage, plus in-memory IP rate<br>limits|Allow one per device per 30 days;<br>flag extras|
 |Duplicates|Identical answers from the same grid<br>cell within a short window|Flag for review|
-|Statistical|Rent more than 3× or less than ⅓ of<br>the cell's median for that type, once<br>10+ submissions exist|Flag for review|
+|Statistical|Rent more than 3× or less than ⅓ of<br>the cell's median for that type, once<br>5+ submissions exist|Flag for review|
 |Statistical|Burst of submissions from one area<br>or one referral link|Hold the batch for review|
 |Benchmark|Online median differs from the door-<br>to-door median for the same area<br>and type by more than 25%|Investigate; weight toward door-to-<br>door until resolved|
 |Field<br>agents|Agent submissions spot-checked by<br>supervisors (5% revisited); outlier<br>agents audited|Retrain or remove agent; drop their<br>bad data|
@@ -247,7 +247,7 @@ Seasonally adjusted once two years of data exist.
 
 #### **Publication rules** 
 
-- At least 10 valid submissions for any published cell; at least 30 for a figure labelled reliable. 
+- At least 5 valid submissions for any published cell; at least 20 for a figure labelled reliable. 
 
 Each figure shows its sample size and date range. 
 

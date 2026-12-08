@@ -96,7 +96,7 @@ The page is built around one lookup, "area + type of place", and every area gets
 |Order|Section|Content|Component|
 |---|---|---|---|
 |9|Explore Lagos|Map of the 56 index areas<br>shaded by price tier; on phone,<br>a list grouped by zone and<br>sorted by rent|Simplified SVG polygons,<br>loaded only when scrolled<br>into view|
-|10|Method and<br>trust|How the numbers are made,<br>the 10-answer minimum, last<br>update date, privacy promise|Plain-language summary, link<br>to the full method|
+|10|Method and<br>trust|How the numbers are made,<br>the 5-answer minimum, last<br>update date, privacy promise|Plain-language summary, link<br>to the full method|
 |11|Footer|Privacy notice, data requests,<br>contact, licensing for<br>businesses|—|
 
 On phone the order stays the same, so the answer and the contribute prompt are both on the first screen. 

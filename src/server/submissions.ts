@@ -52,7 +52,8 @@ export function saveSubmission(s: Submission, source: 'online' | 'agent' | 'basi
   if (s.duration < 30) flags.push('fast')
   if (source === 'basic') flags.push('basic')
   if (checkRent(s, s.type, area) !== 'ok') flags.push('unusual')
-  if (device && get('SELECT 1 FROM submissions WHERE device_hash = ? AND created_at > ?', device, now - 30 * 864e5)) flags.push('device')
+  // Off under npm run dev, so repeat test answers from one browser still count.
+  if (device && config.repeatCheck && get('SELECT 1 FROM submissions WHERE device_hash = ? AND created_at > ?', device, now - 30 * 864e5)) flags.push('device')
   if (get(
     `SELECT 1 FROM submissions WHERE area_id = ? AND type = ? AND use = ? AND amount = ? AND period = ? AND years = ? AND start_year = ?
      AND start_month = ? AND ifnull(cell,'') = ? AND created_at > ?`,

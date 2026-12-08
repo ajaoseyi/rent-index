@@ -104,3 +104,5 @@ details.tip summary { font-weight: 600; padding: 11px 0; cursor: pointer; }
 
 /* Optional block: the answer is already saved. */
 .saved { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 16px; font-weight: 600; color: var(--color-ink); }
+.area-line { display: flex; flex-wrap: wrap; align-items: center; gap: 0 8px; margin: -4px 0 0; }
+.area-line .linkish { padding: 0; }
